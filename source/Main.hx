@@ -32,6 +32,7 @@ class Main extends Sprite {
     }
 
     private function showSetup():Void {
+        if (stage.window != null) stage.window.maximized = false;
         setup = new SetupScreen(stage.stageWidth, stage.stageHeight, openWorkspace);
         addChild(setup);
     }
@@ -45,6 +46,7 @@ class Main extends Sprite {
             workspace = new Workspace(stage.stageWidth, stage.stageHeight);
             addChild(workspace);
         }
+        if (stage.window != null) stage.window.maximized = true;
     }
 
     private function onResize(event:Event):Void {
