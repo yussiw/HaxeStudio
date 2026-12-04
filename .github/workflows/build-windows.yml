@@ -1,0 +1,69 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "bootstrap/**"
+    tags:
+      - "v*"
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Haxe
+        uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install Lime and OpenFL
+        shell: pwsh
+        run: |
+          haxelib install lime 8.3.2
+          haxelib install openfl 9.5.2
+          haxelib run lime setup -y
+
+      - name: Build Windows
+        shell: pwsh
+        run: haxelib run lime build windows -debug
+
+      - name: Package Windows build
+        shell: pwsh
+        run: |
+          $allFiles = Get-ChildItem "bin/windows" -Recurse -File
+
+          $exe = $allFiles |
+            Where-Object { $_.Extension -eq ".exe" } |
+            Sort-Object { if ($_.Name -eq "HaxeStudio.exe") { 0 } elseif ($_.Name -eq "ApplicationMain-debug.exe") { 1 } else { 2 } } |
+            Select-Object -First 1
+
+          if (-not $exe) {
+            $allFiles | Select-Object -ExpandProperty FullName
+            throw "No Windows executable was found under bin/windows."
+          }
+
+          $runtimeFiles = $allFiles |
+            Where-Object { $_.FullName -notmatch '[\\/]obj[\\/]' }
+
+          $packageFiles = @($runtimeFiles) + @($exe)
+          $packageFiles = $packageFiles | Sort-Object FullName -Unique
+
+          Compress-Archive -Path $packageFiles.FullName -DestinationPath "HaxeStudio-Windows.zip" -Force
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/bootstrap/desktop-mobile-shell'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          target_commitish: ${{ github.sha }}
+          files: HaxeStudio-Windows.zip
+          generate_release_notes: true
