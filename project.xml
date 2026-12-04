@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+    <app
+        title="Haxe Studio"
+        file="HaxeStudio"
+        main="Main"
+        version="0.1.0"
+        company="yussiw"
+        package="app.yussiw.haxestudio"
+    />
+
+    <window
+        width="1280"
+        height="800"
+        fps="60"
+        background="#111318"
+        orientation="landscape"
+    />
+
+    <android target-sdk-version="35" minimum-sdk-version="23" />
+    <architecture name="arm64" if="android" />
+
+    <source path="source" />
+    <haxelib name="openfl" />
+</project>
