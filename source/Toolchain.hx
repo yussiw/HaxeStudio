@@ -24,9 +24,11 @@ class Toolchain {
     public static function install():String {
         #if sys
         var base = root();
+        var appRoot = Path.directory(base);
         var archive = Path.join([base, "haxe-4.3.7-win64.zip"]);
         var temp = Path.join([base, "extract"]);
         try {
+            if (!FileSystem.exists(appRoot)) FileSystem.createDirectory(appRoot);
             if (!FileSystem.exists(base)) FileSystem.createDirectory(base);
             if (FileSystem.exists(temp)) removeTree(temp);
             FileSystem.createDirectory(temp);
