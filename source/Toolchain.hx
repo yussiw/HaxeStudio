@@ -68,7 +68,7 @@ class Toolchain {
    var h=Path.join([src,"haxe"]); var repo=Path.join([src,"haxelib"]);
    if(!FileSystem.exists(Path.join([h,"haxe.exe"]))) return "Pacote incompleto: payload/haxe/haxe.exe ausente.";
    if(!FileSystem.exists(Path.join([h,"haxelib.exe"]))) return "Pacote incompleto: payload/haxe/haxelib.exe ausente.";
-   if(!FileSystem.exists(Path.join([repo,"haxelib.json"]))) return "Pacote incompleto: repositório offline Haxelib ausente.";
+   if(!FileSystem.exists(Path.join([repo,"lime"]))) return "Pacote incompleto: biblioteca Lime ausente no repositório offline.";
    if(!FileSystem.exists(dst)) FileSystem.createDirectory(dst);
    writeStatus("Copiando Haxe e Haxelib...");
    copyTree(h,dst);
@@ -76,7 +76,7 @@ class Toolchain {
    if(FileSystem.exists(local)) removeTree(local);
    FileSystem.createDirectory(local);
    writeStatus("Copiando bibliotecas e dependências incluídas...");
-   copyTree(repo,local);
+   if(lime || openfl || flixel) copyTree(repo,local);
    Sys.putEnv("HAXEPATH",dst); Sys.putEnv("PATH",dst+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",local);
    var code=Sys.command(Path.join([dst,"haxelib.exe"]),["setup",local]);
    if(code!=0) return "Falha ao configurar Haxelib local ("+code+").";
@@ -96,7 +96,7 @@ class Toolchain {
   for(e in FileSystem.readDirectory(src)) { var a=Path.join([src,e]); var b=Path.join([dst,e]); if(FileSystem.isDirectory(a)) copyTree(a,b) else File.copy(a,b); }
   #end
  }
- private static function writeStatus(s:String):Void { #if sys try File.saveContent(statusPath(),s) catch(_:Dynamic){} #end }
+ private static function writeStatus(s:String):Void {\n  #if sys\n  try File.saveContent(statusPath(),s) catch(_:Dynamic){}\n  #end\n }
  public static function command(args:Array<String>):Int {
   #if sys
   if(!isInstalled()) return -1; prepare(); return Sys.command(Path.join([root(),"haxe.exe"]),args);

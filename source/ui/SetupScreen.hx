@@ -25,9 +25,9 @@ class SetupScreen extends Sprite {
   limeBox=check(40,164,limeOn); limeText=label("Lime\nFerramentas de build e execução",70,155,14,0x202020,true,580,48);
   openBox=check(40,228,openOn); openText=label("OpenFL\nFramework multimídia",70,219,14,0x202020,true,580,48);
   flixelBox=check(40,292,flixelOn); flixelText=label("HaxeFlixel\nEngine de jogos 2D",70,283,14,0x202020,true,580,48);
-  limeBox.addEventListener(MouseEvent.CLICK,function(_)toggle("lime")); limeText.addEventListener(MouseEvent.CLICK,function(_)toggle("lime"));
-  openBox.addEventListener(MouseEvent.CLICK,function(_)toggle("openfl")); openText.addEventListener(MouseEvent.CLICK,function(_)toggle("openfl"));
-  flixelBox.addEventListener(MouseEvent.CLICK,function(_)toggle("flixel")); flixelText.addEventListener(MouseEvent.CLICK,function(_)toggle("flixel"));
+  limeText.mouseEnabled=true; limeBox.addEventListener(MouseEvent.CLICK,function(_)toggle("lime")); limeText.addEventListener(MouseEvent.CLICK,function(_)toggle("lime"));
+  openText.mouseEnabled=true; openBox.addEventListener(MouseEvent.CLICK,function(_)toggle("openfl")); openText.addEventListener(MouseEvent.CLICK,function(_)toggle("openfl"));
+  flixelText.mouseEnabled=true; flixelBox.addEventListener(MouseEvent.CLICK,function(_)toggle("flixel")); flixelText.addEventListener(MouseEvent.CLICK,function(_)toggle("flixel"));
   sizes=label("",36,365,13,0x222222,true,660,32); free=label("",36,398,12,0x555555,false,660,26);
   status=label("Instalação offline: nenhum download será feito.",36,h-92,12,0x444444,false,650,45);
   button=makeButton("Instalar",w-190,h-58,150,34,install);
@@ -42,5 +42,5 @@ class SetupScreen extends Sprite {
  function toggle(which:String):Void {if(busy)return;if(which=="lime")limeOn=!limeOn;if(which=="openfl")openOn=!openOn;if(which=="flixel")flixelOn=!flixelOn;if(openOn||flixelOn)limeOn=true;if(flixelOn)openOn=true;paint(limeBox,limeOn);paint(openBox,openOn);paint(flixelBox,flixelOn);refresh();}
  function refresh():Void {var haxe=Toolchain.componentBytes("haxe");var libs=Toolchain.componentBytes("haxelib");var includeLibs=limeOn||openOn||flixelOn; sizes.text="Espaço necessário: "+Toolchain.formatSize(haxe+(includeLibs?libs:0))+"  (Haxe: "+Toolchain.formatSize(haxe)+"; bibliotecas: "+Toolchain.formatSize(includeLibs?libs:0)+")";free.text="Espaço livre no disco: "+Toolchain.availableDisk();if(haxe<=0||libs<=0){status.text="Pacote offline incompleto: payload não encontrado neste ZIP.";button.mouseEnabled=false;button.backgroundColor=0x888888;}}
  function install():Void {if(busy)return;busy=true;button.text="Instalando...";button.mouseEnabled=false;button.backgroundColor=0x777777;status.text="Copiando componentes do pacote offline...";Toolchain.startInstall(limeOn,openOn,flixelOn);timer=new Timer(350);timer.run=poll;}
- function poll():Void {#if sys try {if(FileSystem.exists(Toolchain.statusPath()))status.text=File.getContent(Toolchain.statusPath());if(FileSystem.exists(Toolchain.resultPath())){timer.stop();var r=StringTools.trim(File.getContent(Toolchain.resultPath()));if(r=="OK"){status.text="Instalação concluída. Abrindo HaxeStudio...";Timer.delay(function()done(),700);}else{busy=false;button.text="Tentar novamente";button.mouseEnabled=true;button.backgroundColor=0x1769AA;status.text=r;}}}catch(e:Dynamic){status.text="Falha ao verificar instalação: "+Std.string(e);}#end}
+ function poll():Void {\n  #if sys\n  try {if(FileSystem.exists(Toolchain.statusPath()))status.text=File.getContent(Toolchain.statusPath());if(FileSystem.exists(Toolchain.resultPath())){timer.stop();var r=StringTools.trim(File.getContent(Toolchain.resultPath()));if(r=="OK"){status.text="Instalação concluída. Abrindo HaxeStudio...";Timer.delay(function()done(),700);}else{busy=false;button.text="Tentar novamente";button.mouseEnabled=true;button.backgroundColor=0x1769AA;status.text=r;}}}catch(e:Dynamic){status.text="Falha ao verificar instalação: "+Std.string(e);}\n  #end\n }
 }
