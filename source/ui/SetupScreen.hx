@@ -2,6 +2,8 @@ package ui;
 
 import Toolchain;
 import openfl.display.Shape;
+import openfl.display.Bitmap;
+import openfl.utils.Assets;
 import openfl.display.Sprite;
 import openfl.events.MouseEvent;
 import openfl.text.TextField;
@@ -83,12 +85,12 @@ class SetupScreen extends Sprite {
         return field;
     }
 
-    private function addLabel(value:String, x:Float, y:Float, size:Int, color:Int, bold:Bool = false):TextField {
+    private function addLabel(value:String, x:Float, y:Float, size:Int, color:Int, bold:Bool = false, fieldWidth:Float = 560, fieldHeight:Float = 62):TextField {
         var field = new TextField();
         field.defaultTextFormat = new TextFormat("_sans", size, color, bold);
         field.text = value;
-        field.width = 560;
-        field.height = 62;
+        field.width = fieldWidth;
+        field.height = fieldHeight;
         field.x = x;
         field.y = y;
         field.selectable = false;
