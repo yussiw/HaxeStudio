@@ -1,0 +1,9 @@
+.haxelib/
+.haxelib_cache/
+export/
+bin/
+obj/
+*.swp
+*.tmp
+.DS_Store
+Thumbs.db
