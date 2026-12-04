@@ -2,6 +2,7 @@ package ui;
 
 import openfl.display.Shape;
 import openfl.display.Sprite;
+import openfl.events.Event;
 import openfl.text.TextField;
 import openfl.text.TextFieldType;
 import openfl.text.TextFormat;
@@ -13,6 +14,8 @@ class Workspace extends Sprite {
 
     private var background:Shape;
     private var editor:TextField;
+    private var readyLabel:TextField;
+    private var detailsLabel:TextField;
     private var widthValue:Float;
     private var heightValue:Float;
 
@@ -52,15 +55,10 @@ class Workspace extends Sprite {
         editor.border = false;
         editor.defaultTextFormat = new TextFormat("_typewriter", 16, 0xD7DEE9);
         editor.text = 'package;\n\nclass Main {\n    public static function main():Void {\n        trace("Hello, Haxe Studio!");\n    }\n}';
-        editor.addEventListener(openfl.events.Event.CHANGE, onEditorChange);
         addChild(editor);
 
-        addLabel("Ready", 18, 0, 11, 0x9AA7B8);
-        addLabel("Haxe  |  OpenFL  |  Workspace prototype", 0, 0, 11, 0x718096);
-    }
-
-    private function onEditorChange(event:openfl.events.Event):Void {
-        // The editor is intentionally editable in this first prototype.
+        readyLabel = addLabel("Ready", 18, 0, 11, 0x9AA7B8);
+        detailsLabel = addLabel("Haxe  |  OpenFL  |  Workspace prototype", 0, 0, 11, 0x718096);
     }
 
     private function addLabel(
@@ -108,11 +106,8 @@ class Workspace extends Sprite {
         editor.width = Math.max(120, widthValue - SIDEBAR_WIDTH - 36);
         editor.height = Math.max(100, heightValue - HEADER_HEIGHT - FOOTER_HEIGHT - 68);
 
-        // Keep the footer labels anchored to the bottom edge.
-        var ready = getChildAt(numChildren - 2);
-        var details = getChildAt(numChildren - 1);
-        ready.y = heightValue - FOOTER_HEIGHT + 7;
-        details.x = Math.max(SIDEBAR_WIDTH + 20, widthValue - 300);
-        details.y = heightValue - FOOTER_HEIGHT + 7;
+        readyLabel.y = heightValue - FOOTER_HEIGHT + 7;
+        detailsLabel.x = Math.max(SIDEBAR_WIDTH + 20, widthValue - 300);
+        detailsLabel.y = heightValue - FOOTER_HEIGHT + 7;
     }
 }
