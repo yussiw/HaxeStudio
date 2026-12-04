@@ -1,0 +1,39 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "bootstrap/**"
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Haxe
+        uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install Lime and OpenFL
+        shell: pwsh
+        run: |
+          haxelib install lime 8.3.2
+          haxelib install openfl 9.5.2
+          haxelib run lime setup -y
+
+      - name: Build Windows
+        shell: pwsh
+        run: lime build windows -debug
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: HaxeStudio-Windows
+          path: export/windows/bin/
+          if-no-files-found: error
