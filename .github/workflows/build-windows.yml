@@ -20,9 +20,23 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          haxelib install lime 8.3.2
-          haxelib install openfl 9.5.2
-          haxelib install hxcpp
+          $ProgressPreference = "SilentlyContinue"
+          function Install-Lib([string]$Exe, [string]$Name, [string]$Ver = "") {
+            $ErrorActionPreference = "Continue"
+            $PSNativeCommandUseErrorActionPreference = $false
+            $log = Join-Path $env:TEMP "haxelib-$Name.log"
+            for ($i = 1; $i -le 3; $i++) {
+              if ($Ver) { & $Exe install $Name $Ver --always *> $log } else { & $Exe install $Name --always *> $log }
+              if ($LASTEXITCODE -eq 0) { Write-Host "OK: $Name"; return }
+              Write-Host "Tentativa $i falhou para $Name. Ultimas linhas do log:"
+              Get-Content $log -Tail 15 | ForEach-Object { Write-Host $_ }
+              Start-Sleep -Seconds (5 * $i)
+            }
+            throw "Falha ao instalar $Name apos 3 tentativas"
+          }
+          Install-Lib "haxelib" "lime" "8.3.2"
+          Install-Lib "haxelib" "openfl" "9.5.2"
+          Install-Lib "haxelib" "hxcpp"
           haxelib run lime setup -y
           haxelib run lime build windows -release
           if ($LASTEXITCODE -ne 0) { throw "lime build windows falhou (exit $LASTEXITCODE)" }
@@ -44,8 +58,7 @@ jobs:
           $env:HAXELIB_PATH = $repoDir
           & (Join-Path $haxeDir "haxelib.exe") setup $repoDir
           foreach ($lib in @("lime","openfl","flixel")) {
-            & (Join-Path $haxeDir "haxelib.exe") install $lib --always
-            if ($LASTEXITCODE -ne 0) { throw "Failed to bundle $lib" }
+            Install-Lib (Join-Path $haxeDir "haxelib.exe") $lib
           }
           $haxeSize = (Get-ChildItem $haxeDir -Recurse -File | Measure-Object Length -Sum).Sum
           $libSize = (Get-ChildItem $repoDir -Recurse -File | Measure-Object Length -Sum).Sum
