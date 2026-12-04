@@ -65,11 +65,14 @@ class SetupScreen extends Sprite {
         statusLabel = addLabel("Haxe 4.3.7 + Haxelib will always be installed.", 36, heightValue - 112, 12, 0x444444);
         installButton = addButton("Install", widthValue - 190, heightValue - 62, 130, 34, beginInstall);
 
-        drawLogo(widthValue - 198, 90);
-        addLabel("HAXE", widthValue - 190, 158, 15, 0x333333, true);
-        addLabel("HaxeStudio installs its own\ntoolchain in your user folder.\nIt will not replace a system-wide\nHaxe installation.", widthValue - 205, 196, 12, 0x555555);
-        addLabel("You can change components\nby rerunning the setup later.", widthValue - 205, 286, 12, 0x555555);
-    }
+        var logo = new Bitmap(Assets.getBitmapData("assets/haxe-logo-vertical.svg"));
+        logo.width = 126;
+        logo.height = 154;
+        logo.x = widthValue - 178;
+        logo.y = 52;
+        addChild(logo);
+        addLabel("HaxeStudio installs its own\\ntoolchain in your user folder.\\nIt will not replace a system-wide\\nHaxe installation.", widthValue - 205, 226, 12, 0x555555, false, 190, 82);
+        addLabel("You can change components\\nby rerunning the setup later.", widthValue - 205, 330, 12, 0x555555, false, 190, 52);    }
 
     private function addOption(title:String, description:String, x:Float, y:Float, checked:Bool):TextField {
         var field = new TextField();
@@ -114,25 +117,6 @@ class SetupScreen extends Sprite {
         field.addEventListener(MouseEvent.CLICK, function(_) action());
         addChild(field);
         return field;
-    }
-
-    private function drawLogo(x:Float, y:Float):Void {
-        var mark = new Shape();
-        mark.graphics.beginFill(0xF28C28);
-        mark.graphics.moveTo(x + 36, y);
-        mark.graphics.lineTo(x + 72, y + 20);
-        mark.graphics.lineTo(x + 72, y + 60);
-        mark.graphics.lineTo(x + 36, y + 80);
-        mark.graphics.lineTo(x, y + 60);
-        mark.graphics.lineTo(x, y + 20);
-        mark.graphics.lineTo(x + 36, y);
-        mark.graphics.endFill();
-        mark.graphics.beginFill(0xFFFFFF);
-        mark.graphics.drawRect(x + 17, y + 20, 10, 40);
-        mark.graphics.drawRect(x + 45, y + 20, 10, 40);
-        mark.graphics.drawRect(x + 27, y + 35, 18, 10);
-        mark.graphics.endFill();
-        addChild(mark);
     }
 
     private function toggle(which:String):Void {
