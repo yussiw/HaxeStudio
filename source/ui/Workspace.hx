@@ -161,13 +161,14 @@ class Workspace extends Sprite {
 
             var mainPath = Path.join([source, "Main.hx"]);
             if (!FileSystem.exists(mainPath)) {
-                File.saveContent(mainPath, "class Main {\n    static function main() {\n        trace(\"Hello from HaxeStudio!\");\n    }\n}\n");
+                File.saveContent(mainPath, "package;\\n\\nimport openfl.display.Sprite;\\nimport openfl.text.TextField;\\n\\nclass Main extends Sprite {\\n    public function new() {\\n        super();\\n        var label = new TextField();\\n        label.text = \\"Hello from HaxeStudio!\\";\\n        label.x = 40;\\n        label.y = 40;\\n        addChild(label);\\n    }\\n}\\n");
             }
             var hxml = Path.join([root, "build.hxml"]);
-            if (!FileSystem.exists(hxml)) File.saveContent(hxml, "-cp source\n-main Main\n-js bin/main.js\n");
-            var projectXml = Path.join([root, "project.xml"]);\n            if (!FileSystem.exists(projectXml)) File.saveContent(projectXml, "<?xml version=\\"1.0\\" encoding=\\"utf-8\\"?>\\n<project>\\n  <app title=\\"Haxe Project\\" file=\\"HaxeProject\\" main=\\"Main\\" version=\\"1.0.0\\" />\\n  <window width=\\"1280\\" height=\\"720\\" fps=\\"60\\" />\\n  <source path=\\"source\\" />\\n  <haxelib name=\\"lime\\" />\\n  <haxelib name=\\"openfl\\" />\\n</project>\\n");\n            var readme = Path.join([root, "README.md"]);
-            if (!FileSystem.exists(readme)) File.saveContent(readme, "# Haxe Project\n\nCreated with HaxeStudio.\n\nBuild: HaxeStudio BUILD\nRun: HaxeStudio RUN\n");
-            projectRoot = FileSystem.fullPath(root);
+            var hxml = Path.join([root, "build.hxml"]);
+            if (!FileSystem.exists(hxml)) File.saveContent(hxml, "-cp source\\n-main Main\\n-js bin/main.js\\n");
+            var projectXml = Path.join([root, "project.xml"]);
+            if (!FileSystem.exists(projectXml)) File.saveContent(projectXml, "<?xml version=\\"1.0\\" encoding=\\"utf-8\\"?>\\n<project>\\n  <app title=\\"Haxe Project\\" file=\\"HaxeProject\\" main=\\"Main\\" version=\\"1.0.0\\" />\\n  <window width=\\"1280\\" height=\\"720\\" fps=\\"60\\" />\\n  <source path=\\"source\\" />\\n  <haxelib name=\\"lime\\" />\\n  <haxelib name=\\"openfl\\" />\\n</project>\\n");
+            var readme = Path.join([root, "README.md"]);
             pathInput.text = projectRoot;
             openFiles = [];
             fileContents = new Map();
