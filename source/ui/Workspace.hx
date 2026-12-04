@@ -17,18 +17,18 @@ import sys.io.File;
 #end
 
 class Workspace extends Sprite {
-    private static inline var SIDEBAR_WIDTH:Float = 250;
+    private static inline var SIDEBAR_WIDTH:Float = 280;
     private static inline var HEADER_HEIGHT:Float = 54;
-    private static inline var FOOTER_HEIGHT:Float = 28;
+    private static inline var FOOTER_HEIGHT:Float = 30;
 
     private var background:Shape;
     private var editor:TextField;
     private var readyLabel:TextField;
-    private var detailsLabel:TextField;
     private var pathInput:TextField;
+    private var nameInput:TextField;
     private var widthValue:Float;
     private var heightValue:Float;
-    private var projectRoot:String;
+    private var projectRoot:String = "";
     private var activePath:String = "";
     private var openFiles:Array<String> = [];
     private var fileContents:Map<String, String> = new Map();
@@ -39,35 +39,28 @@ class Workspace extends Sprite {
         super();
         widthValue = width;
         heightValue = height;
-        projectRoot = Sys.getCwd();
-
         background = new Shape();
         addChild(background);
         createInterface();
-        refreshExplorer();
         layout();
+        setStatus("Create or open a Haxe project");
     }
 
     private function createInterface():Void {
         addLabel("HAXE STUDIO", 18, 15, 18, 0xF0F3F8, true);
-        addLabel("FILE     EDIT     VIEW     PROJECT     BUILD", 270, 19, 13, 0xAAB4C4);
-        addLabel("EXPLORER", 18, 76, 11, 0x7F8A9B, true);
+        addLabel("FILE     PROJECT     BUILD", 300, 19, 13, 0xAAB4C4);
+        addLabel("PROJECT", 18, 76, 11, 0x7F8A9B, true);
 
-        pathInput = new TextField();
-        pathInput.type = TextFieldType.INPUT;
-        pathInput.defaultTextFormat = new TextFormat("_sans", 12, 0xE2E8F0);
-        pathInput.background = true;
-        pathInput.backgroundColor = 0x252C38;
-        pathInput.border = false;
-        pathInput.text = projectRoot;
-        pathInput.x = 18;
-        pathInput.y = 100;
-        pathInput.width = SIDEBAR_WIDTH - 36;
-        pathInput.height = 28;
-        addChild(pathInput);
+        pathInput = createInput("", 18, 100, SIDEBAR_WIDTH - 36, 28);
+        nameInput = createInput("Main.hx / folder name", 18, 176, SIDEBAR_WIDTH - 36, 27);
 
-        addButton("OPEN", SIDEBAR_WIDTH - 66, 134, 48, 24, openProject);
-        addButton("REFRESH", 18, 134, 72, 24, refreshExplorer);
+        addButton("OPEN", SIDEBAR_WIDTH - 68, 134, 50, 25, openProject);
+        addButton("NEW", 18, 134, 52, 25, createProject);
+        addButton("FILE", 78, 210, 50, 24, createFile);
+        addButton("FOLDER", 136, 210, 65, 24, createFolder);
+        addButton("REFRESH", 209, 210, 58, 24, refreshExplorer);
+
+        addLabel("EXPLORER", 18, 246, 11, 0x7F8A9B, true);
 
         editor = new TextField();
         editor.type = TextFieldType.INPUT;
@@ -78,14 +71,14 @@ class Workspace extends Sprite {
         editor.backgroundColor = 0x171B22;
         editor.border = false;
         editor.defaultTextFormat = new TextFormat("_typewriter", 16, 0xD7DEE9);
-        editor.text = "// Open a file from the Explorer";
+        editor.text = "// Create or open a Haxe project";
         addChild(editor);
 
-        readyLabel = addLabel("Ready", 18, 0, 11, 0x9AA7B8);
-        detailsLabel = addLabel("Ctrl+S: Save", 0, 0, 11, 0x718096);
         addButton("SAVE", 18, 0, 54, 22, saveActiveFile);
+        addButton("BUILD", 82, 0, 62, 22, buildProject);
+        addButton("RUN", 154, 0, 54, 22, runProject);
+        readyLabel = addLabel("Ready", 220, 0, 11, 0x9AA7B8);
 
-        if (stage != null) stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
         addEventListener(Event.ADDED_TO_STAGE, onAdded);
     }
 
@@ -94,13 +87,29 @@ class Workspace extends Sprite {
         if (stage != null) stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
     }
 
+    private function createInput(value:String, x:Float, y:Float, width:Float, height:Float):TextField {
+        var field = new TextField();
+        field.type = TextFieldType.INPUT;
+        field.defaultTextFormat = new TextFormat("_sans", 12, 0xE2E8F0);
+        field.background = true;
+        field.backgroundColor = 0x252C38;
+        field.border = false;
+        field.text = value;
+        field.x = x;
+        field.y = y;
+        field.width = width;
+        field.height = height;
+        addChild(field);
+        return field;
+    }
+
     private function addLabel(value:String, x:Float, y:Float, size:Int, color:Int, bold:Bool = false):TextField {
         var field = new TextField();
         field.defaultTextFormat = new TextFormat("_sans", size, color, bold);
         field.text = value;
         field.selectable = false;
         field.mouseEnabled = false;
-        field.width = 700;
+        field.width = 900;
         field.height = size + 12;
         field.x = x;
         field.y = y;
@@ -126,49 +135,49 @@ class Workspace extends Sprite {
     }
 
     private function clearItems(items:Array<TextField>):Void {
-        for (item in items) {
-            if (item.parent == this) removeChild(item);
-        }
+        for (item in items) if (item.parent == this) removeChild(item);
         items.resize(0);
     }
 
-    private function refreshExplorer():Void {
-        clearItems(explorerItems);
-        var heading = addLabel(Path.removeTrailingSlashes(projectRoot), 18, 168, 12, 0xE2E8F0, true);
-        explorerItems.push(heading);
+    private function createProject():Void {
         #if sys
-        if (FileSystem.exists(projectRoot) && FileSystem.isDirectory(projectRoot)) {
-            try {
-                var entries = FileSystem.readDirectory(projectRoot);
-                entries.sort(function(a, b) return Reflect.compare(a.toLowerCase(), b.toLowerCase()));
-                var y:Float = 196;
-                for (entry in entries) {
-                    if (entry == "." || entry == ".." || StringTools.startsWith(entry, ".")) continue;
-                    if (y > heightValue - 65) break;
-                    var fullPath = Path.join([projectRoot, entry]);
-                    var isDir = FileSystem.isDirectory(fullPath);
-                    var item = addLabel((isDir ? "▸  " : "    ") + entry, 22, y, 13, isDir ? 0xD7B77A : 0xAAB4C4);
-                    item.mouseEnabled = true;
-                    item.selectable = false;
-                    item.addEventListener(MouseEvent.CLICK, function(_) {
-                        if (isDir) {
-                            pathInput.text = fullPath;
-                            openProject();
-                        } else {
-                            openFile(fullPath);
-                        }
-                    });
-                    explorerItems.push(item);
-                    y += 27;
-                }
-            } catch (error:Dynamic) {
-                setStatus("Cannot read project folder");
+        var root = StringTools.trim(pathInput.text);
+        if (root.length == 0) {
+            setStatus("Enter a folder path first");
+            return;
+        }
+        try {
+            if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+            if (!FileSystem.isDirectory(root)) {
+                setStatus("Project path is not a folder");
+                return;
             }
-        } else {
-            setStatus("Folder does not exist");
+            var source = Path.join([root, "source"]);
+            var bin = Path.join([root, "bin"]);
+            if (!FileSystem.exists(source)) FileSystem.createDirectory(source);
+            if (!FileSystem.exists(bin)) FileSystem.createDirectory(bin);
+
+            var mainPath = Path.join([source, "Main.hx"]);
+            if (!FileSystem.exists(mainPath)) {
+                File.saveContent(mainPath, "class Main {\n    static function main() {\n        trace(\"Hello from HaxeStudio!\");\n    }\n}\n");
+            }
+            var hxml = Path.join([root, "build.hxml"]);
+            if (!FileSystem.exists(hxml)) File.saveContent(hxml, "-cp source\n-main Main\n-js bin/main.js\n");
+            var readme = Path.join([root, "README.md"]);
+            if (!FileSystem.exists(readme)) File.saveContent(readme, "# Haxe Project\n\nCreated with HaxeStudio.\n\nBuild: HaxeStudio BUILD\nRun: HaxeStudio RUN\n");
+            projectRoot = FileSystem.fullPath(root);
+            pathInput.text = projectRoot;
+            openFiles = [];
+            fileContents = new Map();
+            activePath = "";
+            refreshExplorer();
+            openFile(mainPath);
+            setStatus("Haxe project created");
+        } catch (error:Dynamic) {
+            setStatus("Could not create project: " + Std.string(error));
         }
         #else
-        setStatus("File access is unavailable on this target");
+        setStatus("Project creation is unavailable on this target");
         #end
     }
 
@@ -179,17 +188,117 @@ class Workspace extends Sprite {
             setStatus("Invalid project folder");
             return;
         }
-        projectRoot = FileSystem.fullPath(requested);
+        var root = FileSystem.fullPath(requested);
+        if (!FileSystem.exists(Path.join([root, "source"])) && !FileSystem.exists(Path.join([root, "build.hxml"])) && !FileSystem.exists(Path.join([root, "project.xml"]))) {
+            setStatus("This folder does not look like a Haxe project");
+            return;
+        }
+        projectRoot = root;
         pathInput.text = projectRoot;
         openFiles = [];
         fileContents = new Map();
         activePath = "";
-        editor.text = "// Open a file from the Explorer";
+        editor.text = "// Select a source file";
         refreshExplorer();
         setStatus("Project opened");
         #else
         setStatus("Opening folders is unsupported on this target");
         #end
+    }
+
+    private function refreshExplorer():Void {
+        clearItems(explorerItems);
+        if (projectRoot == "") {
+            explorerItems.push(addLabel("No project open", 22, 276, 12, 0xAAB4C4));
+            return;
+        }
+        explorerItems.push(addLabel(Path.removeTrailingSlashes(projectRoot), 18, 276, 11, 0xE2E8F0, true));
+        #if sys
+        var y:Float = 300;
+        addDirectoryItems(projectRoot, 0, y);
+        #end
+    }
+
+    #if sys
+    private function addDirectoryItems(folder:String, depth:Int, y:Float):Float {
+        var entries = FileSystem.readDirectory(folder);
+        entries.sort(function(a, b) return Reflect.compare(a.toLowerCase(), b.toLowerCase()));
+        for (entry in entries) {
+            if (entry == "." || entry == ".." || StringTools.startsWith(entry, ".")) continue;
+            if (entry == "bin" || entry == "obj" || entry == ".haxelib") continue;
+            if (y > heightValue - 55) return y;
+            var fullPath = Path.join([folder, entry]);
+            var isDir = FileSystem.isDirectory(fullPath);
+            var item = addLabel((isDir ? "▸  " : "    ") + entry, 22 + depth * 13, y, 12, isDir ? 0xD7B77A : 0xAAB4C4);
+            item.mouseEnabled = true;
+            item.addEventListener(MouseEvent.CLICK, function(_) {
+                if (isDir) {
+                    var nextY = y + 23;
+                    addDirectoryItems(fullPath, depth + 1, nextY);
+                } else {
+                    openFile(fullPath);
+                }
+            });
+            explorerItems.push(item);
+            y += 23;
+        }
+        return y;
+    }
+    #end
+
+    private function createFile():Void {
+        #if sys
+        if (!requireProject()) return;
+        var name = StringTools.trim(nameInput.text);
+        if (name == "" || name.indexOf("/") != -1 || name.indexOf("\\") != -1) {
+            setStatus("Enter a valid file name");
+            return;
+        }
+        var path = Path.join([projectRoot, "source", name]);
+        if (FileSystem.exists(path)) {
+            setStatus("File already exists");
+            return;
+        }
+        try {
+            File.saveContent(path, "");
+            refreshExplorer();
+            openFile(path);
+            setStatus("File created");
+        } catch (error:Dynamic) {
+            setStatus("Could not create file");
+        }
+        #end
+    }
+
+    private function createFolder():Void {
+        #if sys
+        if (!requireProject()) return;
+        var name = StringTools.trim(nameInput.text);
+        if (name == "" || name.indexOf("/") != -1 || name.indexOf("\\") != -1) {
+            setStatus("Enter a valid folder name");
+            return;
+        }
+        var path = Path.join([projectRoot, "source", name]);
+        if (FileSystem.exists(path)) {
+            setStatus("Folder already exists");
+            return;
+        }
+        try {
+            FileSystem.createDirectory(path);
+            refreshExplorer();
+            setStatus("Folder created");
+        } catch (error:Dynamic) {
+            setStatus("Could not create folder");
+        }
+        #end
+    }
+
+    private function requireProject():Bool {
+        if (projectRoot == "") {
+            setStatus("Open or create a project first");
+            return false;
+        }
+        return true;
     }
 
     private function openFile(path:String):Void {
@@ -212,8 +321,7 @@ class Workspace extends Sprite {
         clearItems(tabItems);
         var x:Float = SIDEBAR_WIDTH + 18;
         for (path in openFiles) {
-            var name = Path.withoutDirectory(path);
-            var tab = addLabel(name, x, HEADER_HEIGHT + 18, 13, path == activePath ? 0x72B7FF : 0xAAB4C4);
+            var tab = addLabel(Path.withoutDirectory(path), x, HEADER_HEIGHT + 17, 13, path == activePath ? 0x72B7FF : 0xAAB4C4);
             tab.mouseEnabled = true;
             tab.addEventListener(MouseEvent.CLICK, function(_) openFile(path));
             tabItems.push(tab);
@@ -234,8 +342,50 @@ class Workspace extends Sprite {
         } catch (error:Dynamic) {
             setStatus("Could not save file");
         }
+        #end
+    }
+
+    private function buildProject():Void {
+        #if sys
+        if (!requireProject()) return;
+        if (!FileSystem.exists(Path.join([projectRoot, "build.hxml"]))) {
+            setStatus("build.hxml not found");
+            return;
+        }
+        saveActiveFile();
+        var previous = Sys.getCwd();
+        try {
+            Sys.setCwd(projectRoot);
+            setStatus("Compiling with Haxe...");
+            var result = Sys.command("haxe", ["build.hxml"]);
+            Sys.setCwd(previous);
+            setStatus(result == 0 ? "Build successful" : "Haxe build failed (" + result + ")");
+        } catch (error:Dynamic) {
+            Sys.setCwd(previous);
+            setStatus("Haxe compiler not found or could not start");
+        }
         #else
-        setStatus("Saving is unavailable on this target");
+        setStatus("Build is unavailable on this target");
+        #end
+    }
+
+    private function runProject():Void {
+        #if sys
+        if (!requireProject()) return;
+        saveActiveFile();
+        var previous = Sys.getCwd();
+        try {
+            Sys.setCwd(projectRoot);
+            setStatus("Running Haxe project...");
+            var result = Sys.command("haxe", ["-cp", "source", "-main", "Main", "--interp"]);
+            Sys.setCwd(previous);
+            setStatus(result == 0 ? "Program finished" : "Program exited with code " + result);
+        } catch (error:Dynamic) {
+            Sys.setCwd(previous);
+            setStatus("Haxe compiler not found or could not start");
+        }
+        #else
+        setStatus("Run is unavailable on this target");
         #end
     }
 
@@ -243,11 +393,17 @@ class Workspace extends Sprite {
         if (event.keyCode == Keyboard.S && (event.ctrlKey || event.commandKey)) {
             saveActiveFile();
             event.preventDefault();
+        } else if (event.keyCode == Keyboard.F5) {
+            runProject();
+            event.preventDefault();
+        } else if (event.keyCode == Keyboard.F6) {
+            buildProject();
+            event.preventDefault();
         }
     }
 
     private function setStatus(value:String):Void {
-        readyLabel.text = value;
+        if (readyLabel != null) readyLabel.text = value;
     }
 
     public function resize(width:Float, height:Float):Void {
@@ -269,13 +425,11 @@ class Workspace extends Sprite {
         background.graphics.drawRect(SIDEBAR_WIDTH, HEADER_HEIGHT, 1, heightValue - HEADER_HEIGHT - FOOTER_HEIGHT);
         background.graphics.beginFill(0x1A1F28);
         background.graphics.drawRect(0, heightValue - FOOTER_HEIGHT, widthValue, FOOTER_HEIGHT);
-
         editor.x = SIDEBAR_WIDTH + 18;
         editor.y = HEADER_HEIGHT + 54;
         editor.width = Math.max(120, widthValue - SIDEBAR_WIDTH - 36);
         editor.height = Math.max(100, heightValue - HEADER_HEIGHT - FOOTER_HEIGHT - 68);
-        readyLabel.y = heightValue - FOOTER_HEIGHT + 7;
-        detailsLabel.x = Math.max(SIDEBAR_WIDTH + 20, widthValue - 180);
-        detailsLabel.y = heightValue - FOOTER_HEIGHT + 7;
+        var save = getChildAt(numChildren - 3);
+        readyLabel.y = heightValue - FOOTER_HEIGHT + 8;
     }
 }
