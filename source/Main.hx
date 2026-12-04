@@ -5,10 +5,13 @@ import openfl.display.StageAlign;
 import openfl.display.StageScaleMode;
 import openfl.events.Event;
 
+import Toolchain;
+import ui.SetupScreen;
 import ui.Workspace;
 
 class Main extends Sprite {
     private var workspace:Workspace;
+    private var setup:SetupScreen;
 
     public function new() {
         super();
@@ -17,19 +20,35 @@ class Main extends Sprite {
 
     private function onAdded(event:Event):Void {
         removeEventListener(Event.ADDED_TO_STAGE, onAdded);
-
         stage.scaleMode = StageScaleMode.NO_SCALE;
         stage.align = StageAlign.TOP_LEFT;
-
-        workspace = new Workspace(stage.stageWidth, stage.stageHeight);
-        addChild(workspace);
-
         stage.addEventListener(Event.RESIZE, onResize);
+
+        if (Toolchain.isInstalled()) {
+            openWorkspace();
+        } else {
+            showSetup();
+        }
+    }
+
+    private function showSetup():Void {
+        setup = new SetupScreen(stage.stageWidth, stage.stageHeight, openWorkspace);
+        addChild(setup);
+    }
+
+    private function openWorkspace():Void {
+        if (setup != null) {
+            removeChild(setup);
+            setup = null;
+        }
+        if (workspace == null) {
+            workspace = new Workspace(stage.stageWidth, stage.stageHeight);
+            addChild(workspace);
+        }
+        if (stage.window != null) stage.window.maximize();
     }
 
     private function onResize(event:Event):Void {
-        if (workspace != null) {
-            workspace.resize(stage.stageWidth, stage.stageHeight);
-        }
+        if (workspace != null) workspace.resize(stage.stageWidth, stage.stageHeight);
     }
 }
