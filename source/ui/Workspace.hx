@@ -1,6 +1,7 @@
 package ui;
 
 import haxe.io.Path;
+import Toolchain;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.Event;
@@ -77,6 +78,7 @@ class Workspace extends Sprite {
         addButton("SAVE", 18, 0, 54, 22, saveActiveFile);
         addButton("BUILD", 82, 0, 62, 22, buildProject);
         addButton("RUN", 154, 0, 54, 22, runProject);
+        addButton("INSTALL TOOLS", 216, 0, 105, 22, installToolchain);
         readyLabel = addLabel("Ready", 220, 0, 11, 0x9AA7B8);
 
         addEventListener(Event.ADDED_TO_STAGE, onAdded);
@@ -163,7 +165,7 @@ class Workspace extends Sprite {
             }
             var hxml = Path.join([root, "build.hxml"]);
             if (!FileSystem.exists(hxml)) File.saveContent(hxml, "-cp source\n-main Main\n-js bin/main.js\n");
-            var readme = Path.join([root, "README.md"]);
+            var projectXml = Path.join([root, "project.xml"]);\n            if (!FileSystem.exists(projectXml)) File.saveContent(projectXml, "<?xml version=\\"1.0\\" encoding=\\"utf-8\\"?>\\n<project>\\n  <app title=\\"Haxe Project\\" file=\\"HaxeProject\\" main=\\"Main\\" version=\\"1.0.0\\" />\\n  <window width=\\"1280\\" height=\\"720\\" fps=\\"60\\" />\\n  <source path=\\"source\\" />\\n  <haxelib name=\\"lime\\" />\\n  <haxelib name=\\"openfl\\" />\\n</project>\\n");\n            var readme = Path.join([root, "README.md"]);
             if (!FileSystem.exists(readme)) File.saveContent(readme, "# Haxe Project\n\nCreated with HaxeStudio.\n\nBuild: HaxeStudio BUILD\nRun: HaxeStudio RUN\n");
             projectRoot = FileSystem.fullPath(root);
             pathInput.text = projectRoot;
@@ -345,24 +347,30 @@ class Workspace extends Sprite {
         #end
     }
 
+    private function installToolchain():Void {
+        setStatus("Installing Haxe, Lime, OpenFL and HaxeFlixel...");
+        var result = Toolchain.install();
+        setStatus(result);
+    }
+
     private function buildProject():Void {
         #if sys
         if (!requireProject()) return;
-        if (!FileSystem.exists(Path.join([projectRoot, "build.hxml"]))) {
-            setStatus("build.hxml not found");
+        if (!Toolchain.isInstalled()) {
+            setStatus("Install the Haxe toolchain first");
             return;
         }
         saveActiveFile();
         var previous = Sys.getCwd();
         try {
             Sys.setCwd(projectRoot);
-            setStatus("Compiling with Haxe...");
-            var result = Sys.command("haxe", ["build.hxml"]);
+            setStatus("Building Windows application...");
+            var result = Toolchain.lime(["build", "windows"]);
             Sys.setCwd(previous);
-            setStatus(result == 0 ? "Build successful" : "Haxe build failed (" + result + ")");
+            setStatus(result == 0 ? "Windows build successful" : "Build failed (" + result + ")");
         } catch (error:Dynamic) {
             Sys.setCwd(previous);
-            setStatus("Haxe compiler not found or could not start");
+            setStatus("Build error: " + Std.string(error));
         }
         #else
         setStatus("Build is unavailable on this target");
@@ -372,17 +380,21 @@ class Workspace extends Sprite {
     private function runProject():Void {
         #if sys
         if (!requireProject()) return;
+        if (!Toolchain.isInstalled()) {
+            setStatus("Install the Haxe toolchain first");
+            return;
+        }
         saveActiveFile();
         var previous = Sys.getCwd();
         try {
             Sys.setCwd(projectRoot);
-            setStatus("Running Haxe project...");
-            var result = Sys.command("haxe", ["-cp", "source", "-main", "Main", "--interp"]);
+            setStatus("Launching Windows application...");
+            var result = Toolchain.lime(["test", "windows"]);
             Sys.setCwd(previous);
-            setStatus(result == 0 ? "Program finished" : "Program exited with code " + result);
+            setStatus(result == 0 ? "Application closed" : "Run failed (" + result + ")");
         } catch (error:Dynamic) {
             Sys.setCwd(previous);
-            setStatus("Haxe compiler not found or could not start");
+            setStatus("Run error: " + Std.string(error));
         }
         #else
         setStatus("Run is unavailable on this target");
