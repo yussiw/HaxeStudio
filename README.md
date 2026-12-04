@@ -27,12 +27,14 @@ The current editor area is a prototype. It does not yet save files, compile code
 - Haxe 4.3.7 or newer
 - Lime 8.3.2
 - OpenFL 9.5.2
+- hxcpp (necessário para compilar o executável nativo no Windows)
 
 Install the libraries:
 
 ```sh
 haxelib install lime 8.3.2
 haxelib install openfl 9.5.2
+haxelib install hxcpp
 haxelib run lime setup
 ```
 

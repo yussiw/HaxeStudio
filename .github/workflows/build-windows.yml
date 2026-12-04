@@ -19,11 +19,16 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           haxelib install lime 8.3.2
           haxelib install openfl 9.5.2
-          haxelib install flixel
+          haxelib install hxcpp
           haxelib run lime setup -y
-          haxelib run lime build windows -debug
+          haxelib run lime build windows -release
+          if ($LASTEXITCODE -ne 0) { throw "lime build windows falhou (exit $LASTEXITCODE)" }
+          $exe = Get-ChildItem "bin/windows/bin" -Filter *.exe -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "Build terminou mas nenhum .exe foi gerado em bin/windows/bin" }
+          Write-Host "Executavel gerado: $($exe.FullName)"
           $payload = Join-Path $PWD "package/payload"
           $haxeDir = Join-Path $payload "haxe"
           $repoDir = Join-Path $payload "haxelib"
@@ -50,8 +55,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           $stage = Join-Path $PWD "package"
-          $roots = @("export/windows", "bin/windows") | Where-Object { Test-Path $_ }
+          $roots = @("bin/windows/bin", "export/windows/bin") | Where-Object { Test-Path $_ }
           $files = @()
           foreach ($root in $roots) {
             $found = Get-ChildItem $root -Recurse -File
@@ -66,7 +72,7 @@ jobs:
             foreach ($dir in @("export", "bin")) {
               if (Test-Path $dir) { Get-ChildItem $dir -Recurse -File | Select-Object -ExpandProperty FullName | ForEach-Object { Write-Host $_ } }
             }
-            throw "Windows executable not found in export/windows or bin/windows."
+            throw "Windows executable not found in bin/windows/bin or export/windows/bin."
           }
           foreach ($file in $files) {
             $relative = $file.FullName.Substring($sourceRoot.Length).TrimStart('\','/')
