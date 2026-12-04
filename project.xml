@@ -23,6 +23,5 @@
     <architecture name="arm64" if="android" />
 
     <source path="source" />
-    <assets path="assets" />
     <haxelib name="openfl" />
 </project>

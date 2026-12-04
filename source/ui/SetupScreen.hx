@@ -2,8 +2,6 @@ package ui;
 
 import Toolchain;
 import openfl.display.Shape;
-import openfl.display.Bitmap;
-import openfl.utils.Assets;
 import openfl.display.Sprite;
 import openfl.events.MouseEvent;
 import openfl.text.TextField;
@@ -65,12 +63,7 @@ class SetupScreen extends Sprite {
         statusLabel = addLabel("Haxe 4.3.7 + Haxelib will always be installed.", 36, heightValue - 112, 12, 0x444444);
         installButton = addButton("Install", widthValue - 190, heightValue - 62, 130, 34, beginInstall);
 
-        var logo = new Bitmap(Assets.getBitmapData("assets/haxe-logo-vertical.svg"));
-        logo.width = 126;
-        logo.height = 154;
-        logo.x = widthValue - 178;
-        logo.y = 52;
-        addChild(logo);
+        addLabel("HAXE", widthValue - 178, 92, 30, 0xE56B22, true, 126, 42);
         addLabel("HaxeStudio installs its own\\ntoolchain in your user folder.\\nIt will not replace a system-wide\\nHaxe installation.", widthValue - 205, 226, 12, 0x555555, false, 190, 82);
         addLabel("You can change components\\nby rerunning the setup later.", widthValue - 205, 330, 12, 0x555555, false, 190, 52);    }
 
