@@ -134,7 +134,7 @@ class Workspace extends Sprite {
 
     private function refreshExplorer():Void {
         clearItems(explorerItems);
-        var heading = addLabel(Path.withoutTrailingSlashes(projectRoot), 18, 168, 12, 0xE2E8F0, true);
+        var heading = addLabel(Path.removeTrailingSlashes(projectRoot), 18, 168, 12, 0xE2E8F0, true);
         explorerItems.push(heading);
         #if sys
         if (FileSystem.exists(projectRoot) && FileSystem.isDirectory(projectRoot)) {
