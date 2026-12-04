@@ -253,7 +253,7 @@ class Workspace extends Sprite {
         #if sys
         if (!requireProject()) return;
         var name = StringTools.trim(nameInput.text);
-        if (name == "" || name.indexOf("/") != -1 || name.indexOf("\") != -1) {
+        if (name == "" || name.indexOf("/") != -1 || name.indexOf("\\") != -1) {
             setStatus("Enter a valid file name");
             return;
         }
@@ -277,7 +277,7 @@ class Workspace extends Sprite {
         #if sys
         if (!requireProject()) return;
         var name = StringTools.trim(nameInput.text);
-        if (name == "" || name.indexOf("/") != -1 || name.indexOf("\") != -1) {
+        if (name == "" || name.indexOf("/") != -1 || name.indexOf("\\") != -1) {
             setStatus("Enter a valid folder name");
             return;
         }
