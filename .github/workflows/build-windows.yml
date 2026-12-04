@@ -60,8 +60,10 @@ jobs:
           Compress-Archive -Path $packageFiles.FullName -DestinationPath "HaxeStudio-Windows.zip" -Force
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.ref == 'refs/heads/bootstrap/desktop-mobile-shell'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v0.1.0
+          target_commitish: ${{ github.sha }}
           files: HaxeStudio-Windows.zip
           generate_release_notes: true
