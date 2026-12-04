@@ -45,7 +45,7 @@ class Main extends Sprite {
             workspace = new Workspace(stage.stageWidth, stage.stageHeight);
             addChild(workspace);
         }
-        if (stage.window != null) stage.window.maximize();
+        if (stage.window != null) stage.window.maximized = true;
     }
 
     private function onResize(event:Event):Void {
