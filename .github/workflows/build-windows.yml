@@ -29,7 +29,7 @@ jobs:
 
       - name: Build Windows
         shell: pwsh
-        run: lime build windows -debug
+        run: haxelib run lime build windows -debug
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
