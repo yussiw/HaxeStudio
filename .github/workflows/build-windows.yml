@@ -37,6 +37,7 @@ jobs:
         run: haxelib run lime build windows -debug
 
       - name: Package Windows build
+        id: package
         shell: pwsh
         run: |
           $allFiles = Get-ChildItem "bin/windows" -Recurse -File
@@ -57,13 +58,34 @@ jobs:
           $packageFiles = @($runtimeFiles) + @($exe)
           $packageFiles = $packageFiles | Sort-Object FullName -Unique
 
-          Compress-Archive -Path $packageFiles.FullName -DestinationPath "HaxeStudio-Windows.zip" -Force
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = "${{ github.ref_name }}"
+          } else {
+            [xml]$project = Get-Content "project.xml"
+            $version = [string]$project.project.app.version
+            if (-not $version) { throw "Could not read app version from project.xml." }
+          }
 
-      - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/main'
+          $shortSha = "${{ github.sha }}".Substring(0, 7)
+          $zipName = "HaxeStudio-$version-$shortSha-Windows.zip"
+          Compress-Archive -Path $packageFiles.FullName -DestinationPath $zipName -Force
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Packaged $zipName ($((Get-Item $zipName).Length) bytes)"
+
+      - name: Upload development build
+        if: github.ref_type != 'tag' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HaxeStudio-Windows-${{ github.sha }}
+          path: ${{ steps.package.outputs.zip_name }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish versioned GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.1
+          tag_name: ${{ github.ref_name }}
           target_commitish: ${{ github.sha }}
-          files: HaxeStudio-Windows.zip
+          files: ${{ steps.package.outputs.zip_name }}
           generate_release_notes: true
