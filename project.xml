@@ -10,8 +10,10 @@
     />
 
     <window
-        width="1280"
-        height="800"
+        width="960"
+        height="640"
+        resizable="true"
+        fullscreen="false"
         fps="60"
         background="#111318"
         orientation="landscape"

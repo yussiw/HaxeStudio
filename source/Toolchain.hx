@@ -64,9 +64,9 @@ class Toolchain {
 
             writeStatus("Downloading Haxe 4.3.7...");
             var url = "https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-win64.zip";
-            var ps = "$ErrorActionPreference='Stop'; Invoke-WebRequest -Uri '" + url + "' -OutFile '" + psQuote(archive) + "'; Expand-Archive -LiteralPath '" + psQuote(archive) + "' -DestinationPath '" + psQuote(temp) + "' -Force; $h=Get-ChildItem -Path '" + psQuote(temp) + "' -Filter haxe.exe -Recurse | Select-Object -First 1; if(-not $h){throw 'haxe.exe not found in archive'}; Copy-Item (Join-Path $h.DirectoryName '*') '" + psQuote(base) + "' -Recurse -Force";
+            var ps = "$ErrorActionPreference='Stop'; try { Invoke-WebRequest -Uri '" + url + "' -OutFile '" + psQuote(archive) + "' -UseBasicParsing; if (!(Test-Path -LiteralPath '" + psQuote(archive) + "')) { throw 'Download file was not created' }; Expand-Archive -LiteralPath '" + psQuote(archive) + "' -DestinationPath '" + psQuote(temp) + "' -Force; $h=Get-ChildItem -LiteralPath '" + psQuote(temp) + "' -Filter haxe.exe -File -Recurse | Select-Object -First 1; if($null -eq $h){ throw 'haxe.exe not found in extracted archive' }; Get-ChildItem -LiteralPath $h.DirectoryName -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination '" + psQuote(base) + "' -Recurse -Force }; if (!(Test-Path -LiteralPath (Join-Path '" + psQuote(base) + "' 'haxe.exe'))) { throw 'haxe.exe was not copied to toolchain root' }; exit 0 } catch { Write-Error $_; exit 21 }";
             var download = Sys.command("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps]);
-            if (download != 0 || !FileSystem.exists(Path.join([base, "haxe.exe"]))) return "Haxe download or extraction failed (" + download + ")";
+            if (download != 0 || !FileSystem.exists(Path.join([base, "haxe.exe"]))) return "Haxe download/extraction failed (exit " + download + "). Check network access and retry.";
 
             Sys.putEnv("HAXEPATH", base);
             Sys.putEnv("PATH", base + ";" + Sys.getEnv("PATH"));
