@@ -73,15 +73,6 @@ jobs:
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Packaged $zipName ($((Get-Item $zipName).Length) bytes)"
 
-      - name: Upload development build
-        if: github.ref_type != 'tag' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: HaxeStudio-Windows-${{ github.sha }}
-          path: ${{ steps.package.outputs.zip_name }}
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Publish versioned GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
