@@ -6,7 +6,12 @@ on:
     branches:
       - main
       - "bootstrap/**"
+    tags:
+      - "v*"
   pull_request:
+
+permissions:
+  contents: write
 
 jobs:
   windows:
@@ -31,9 +36,21 @@ jobs:
         shell: pwsh
         run: haxelib run lime build windows -debug
 
-      - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+      - name: Package Windows build
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem "bin/windows" -Recurse -File |
+            Where-Object { $_.FullName -notmatch '[\\/]obj[\\/]' }
+
+          if (-not ($files | Where-Object { $_.Name -eq "ApplicationMain-debug.exe" })) {
+            throw "ApplicationMain-debug.exe was not generated."
+          }
+
+          Compress-Archive -Path $files.FullName -DestinationPath "HaxeStudio-Windows.zip" -Force
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
         with:
-          name: HaxeStudio-Windows
-          path: export/windows/bin/
-          if-no-files-found: error
+          files: HaxeStudio-Windows.zip
+          generate_release_notes: true
