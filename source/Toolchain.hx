@@ -117,16 +117,18 @@ class Toolchain {
   try {
    if(!FileSystem.exists(parent)) FileSystem.createDirectory(parent);
    var tmp=Path.join([parent,"download"]); var zip=Path.join([tmp,"haxe.zip"]); var ext=Path.join([tmp,"extract"]);
+   if(FileSystem.exists(dst)) removeTree(dst);
+   if(FileSystem.exists(tmp)) removeTree(tmp);
    writeStatus("Baixando o Haxe 4.3.7 da internet...");
    var dl="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; New-Item -ItemType Directory -Force -Path "+psq(tmp)+" | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri "+psq(HAXE_URL)+" -OutFile "+psq(zip);
-   if(runPs(dl)!=0) return "Falha ao baixar o Haxe. Verifique a conexão com a internet e tente novamente.";
+   if(runPs(dl)!=0 || !FileSystem.exists(zip)) return "Falha ao baixar o Haxe. Verifique a internet. Se estiver usando Wine/Linux, o PowerShell costuma não funcionar: use o ZIP Offline.";
    writeStatus("Extraindo o Haxe...");
    var ex="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; Expand-Archive -Path "+psq(zip)+" -DestinationPath "+psq(ext)+" -Force; $h=Get-ChildItem "+psq(ext)+" -Filter haxe.exe -File -Recurse | Select-Object -First 1; if(-not $h){throw 'haxe.exe nao encontrado no download'}; New-Item -ItemType Directory -Force -Path "+psq(dst)+" | Out-Null; Copy-Item (Join-Path $h.DirectoryName '*') "+psq(dst)+" -Recurse -Force; Remove-Item "+psq(tmp)+" -Recurse -Force";
-   if(runPs(ex)!=0) return "Falha ao extrair o Haxe baixado.";
+   if(runPs(ex)!=0 || !FileSystem.exists(Path.join([dst,"haxe.exe"]))) return "Falha ao extrair o Haxe baixado. Se estiver usando Wine/Linux, o PowerShell costuma não funcionar: use o ZIP Offline.";
    if(!FileSystem.exists(Path.join([dst,"neko.dll"]))) {
     writeStatus("Baixando o Neko (necessário para o Haxelib)...");
     var nk="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; New-Item -ItemType Directory -Force -Path "+psq(tmp)+" | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri "+psq(NEKO_URL)+" -OutFile "+psq(Path.join([tmp,"neko.zip"]))+"; Expand-Archive -Path "+psq(Path.join([tmp,"neko.zip"]))+" -DestinationPath "+psq(Path.join([tmp,"neko"]))+" -Force; $n=Get-ChildItem "+psq(Path.join([tmp,"neko"]))+" -Filter neko.dll -File -Recurse | Select-Object -First 1; if(-not $n){throw 'neko.dll nao encontrado'}; Copy-Item (Join-Path $n.DirectoryName '*') "+psq(dst)+" -Recurse -Force; Remove-Item "+psq(tmp)+" -Recurse -Force";
-    if(runPs(nk)!=0) return "Falha ao baixar o Neko. Verifique a conexão com a internet e tente novamente.";
+    if(runPs(nk)!=0 || !FileSystem.exists(Path.join([dst,"neko.dll"]))) return "Falha ao baixar o Neko. Se estiver usando Wine/Linux, o PowerShell costuma não funcionar: use o ZIP Offline.";
    }
    var hl=Path.join([dst,"haxelib.exe"]);
    if(!FileSystem.exists(hl)) return "haxelib.exe ausente no download do Haxe.";
@@ -204,6 +206,13 @@ class Toolchain {
   return -1;
   #end
  }
+ #if sys
+ public static function startLime(args:Array<String>):sys.io.Process {
+  if(!isInstalled()) return null;
+  prepare();
+  return new sys.io.Process(Path.join([root(),"haxelib.exe"]),["run","lime"].concat(args));
+ }
+ #end
  public static function lime(args:Array<String>):Int {
   #if sys
   if(!isInstalled()) return -1; prepare(); return Sys.command(Path.join([root(),"haxelib.exe"]),["run","lime"].concat(args));
@@ -212,7 +221,7 @@ class Toolchain {
   #end
  }
  #if sys
- static function prepare():Void { var b=root(); Sys.putEnv("HAXEPATH",b); Sys.putEnv("PATH",b+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",Path.join([b,"haxelib"])); }
+ static function prepare():Void { var b=root(); Sys.putEnv("HAXEPATH",b); Sys.putEnv("PATH",b+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",Path.join([b,"haxelib"])); Sys.putEnv("NEKOPATH",b); }
  static function removeTree(p:String):Void { if(!FileSystem.exists(p)) return; for(e in FileSystem.readDirectory(p)){var c=Path.join([p,e]); if(FileSystem.isDirectory(c)) removeTree(c) else FileSystem.deleteFile(c);} FileSystem.deleteDirectory(p); }
  #end
 }
