@@ -12,7 +12,7 @@ import sys.io.File;
 #end
 class SetupScreen extends Sprite {
  var w:Float; var h:Float; var status:TextField; var sizes:TextField; var free:TextField; var button:TextField;
- var limeBox:Shape; var openBox:Shape; var flixelBox:Shape;
+ var limeBox:Sprite; var openBox:Sprite; var flixelBox:Sprite;
  var limeText:TextField; var openText:TextField; var flixelText:TextField;
  var limeOn=true; var openOn=true; var flixelOn=false; var busy=false; var timer:Timer; var done:Void->Void;
  public function new(width:Float,height:Float,onComplete:Void->Void){super();w=width;h=height;done=onComplete;draw();refresh();}
@@ -35,8 +35,8 @@ class SetupScreen extends Sprite {
   label("Haxe, Haxelib e bibliotecas já vêm neste pacote.\nA instalação não precisa de internet.",w-215,185,13,0x555555,false,195,100);
   label("Arquivos isolados na pasta do usuário.\nA instalação global não será alterada.",w-215,320,12,0x555555,false,195,75);
  }
- function check(x:Float,y:Float,on:Bool):Shape { var s=new Shape(); s.x=x;s.y=y;s.mouseEnabled=true;paint(s,on);addChild(s);return s; }
- function paint(s:Shape,on:Bool):Void { s.graphics.clear();s.graphics.lineStyle(1.5,0x666666);s.graphics.beginFill(0xFFFFFF);s.graphics.drawRoundRect(0,0,18,18,3,3);if(on){s.graphics.lineStyle(2.5,0x1769AA);s.graphics.moveTo(3,9);s.graphics.lineTo(7,14);s.graphics.lineTo(15,3);} }
+ function check(x:Float,y:Float,on:Bool):Sprite { var s=new Sprite(); s.x=x;s.y=y;s.mouseEnabled=true;paint(s,on);addChild(s);return s; }
+ function paint(s:Sprite,on:Bool):Void { s.graphics.clear();s.graphics.lineStyle(1.5,0x666666);s.graphics.beginFill(0xFFFFFF);s.graphics.drawRoundRect(0,0,18,18,3,3);if(on){s.graphics.lineStyle(2.5,0x1769AA);s.graphics.moveTo(3,9);s.graphics.lineTo(7,14);s.graphics.lineTo(15,3);} }
  function label(value:String,x:Float,y:Float,size:Int,color:Int,bold:Bool,width:Float,height:Float):TextField { var t=new TextField();t.defaultTextFormat=new TextFormat("_sans",size,color,bold);t.text=value;t.x=x;t.y=y;t.width=width;t.height=height;t.multiline=true;t.wordWrap=true;t.selectable=false;t.mouseEnabled=false;addChild(t);return t; }
  function makeButton(value:String,x:Float,y:Float,width:Float,height:Float,action:Void->Void):TextField {var t=new TextField();t.defaultTextFormat=new TextFormat("_sans",13,0xFFFFFF,true);t.text=value;t.background=true;t.backgroundColor=0x1769AA;t.x=x;t.y=y;t.width=width;t.height=height;t.selectable=false;t.mouseEnabled=true;t.addEventListener(MouseEvent.CLICK,function(_)action());addChild(t);return t;}
  function toggle(which:String):Void {if(busy)return;if(which=="lime")limeOn=!limeOn;if(which=="openfl")openOn=!openOn;if(which=="flixel")flixelOn=!flixelOn;if(openOn||flixelOn)limeOn=true;if(flixelOn)openOn=true;paint(limeBox,limeOn);paint(openBox,openOn);paint(flixelBox,flixelOn);refresh();}
