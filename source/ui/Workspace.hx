@@ -62,6 +62,13 @@ class Workspace extends Sprite {
     private var btnStop:Sprite;
     private var btnOutput:Sprite;
 
+    private var dialog:Sprite = null;
+    private var dialogPanel:Shape;
+    private var dialogTitle:TextField;
+    private var dialogBody:TextField;
+    private var dialogOk:Sprite;
+    private var dialogCancel:Sprite;
+
     private var widthValue:Float;
     private var heightValue:Float;
     private var projectRoot:String = "";
@@ -223,6 +230,7 @@ class Workspace extends Sprite {
     }
 
     private function layout():Void {
+        positionDialog();
         var bodyHeight = heightValue - HEADER_HEIGHT - FOOTER_HEIGHT;
         var g = background.graphics;
         g.clear();
@@ -660,6 +668,79 @@ class Workspace extends Sprite {
     // Build and run (background, output shown in the Output panel)
     // ------------------------------------------------------------------
 
+    // ------------------------------------------------------------------
+    // Pequeno dialogo de confirmacao (ex.: "falta baixar o hxcpp")
+    // ------------------------------------------------------------------
+
+    private function showDialog(heading:String, body:String, okLabel:String, onOk:Void->Void):Void {
+        closeDialog();
+        dialog = new Sprite();
+        dialog.graphics.beginFill(0x000000, 0.6);
+        dialog.graphics.drawRect(0, 0, widthValue, heightValue);
+        dialog.graphics.endFill();
+
+        dialogPanel = new Shape();
+        dialog.addChild(dialogPanel);
+
+        dialogTitle = new TextField();
+        dialogTitle.defaultTextFormat = new TextFormat("_sans", 16, 0xFFFFFF, true);
+        dialogTitle.text = heading;
+        dialogTitle.selectable = false;
+        dialogTitle.mouseEnabled = false;
+        dialog.addChild(dialogTitle);
+
+        dialogBody = new TextField();
+        dialogBody.defaultTextFormat = new TextFormat("_sans", 12, 0xCBD5E1, false);
+        dialogBody.text = body;
+        dialogBody.multiline = true;
+        dialogBody.wordWrap = true;
+        dialogBody.selectable = false;
+        dialogBody.mouseEnabled = false;
+        dialog.addChild(dialogBody);
+
+        dialogOk = addButton(okLabel, 210, 30, function() {
+            closeDialog();
+            onOk();
+        });
+        dialogCancel = addButton("Cancelar", 100, 30, closeDialog);
+        dialog.addChild(dialogOk);
+        dialog.addChild(dialogCancel);
+
+        addChild(dialog);
+        positionDialog();
+    }
+
+    private function positionDialog():Void {
+        if (dialog == null) return;
+        dialog.graphics.clear();
+        dialog.graphics.beginFill(0x000000, 0.6);
+        dialog.graphics.drawRect(0, 0, widthValue, heightValue);
+        dialog.graphics.endFill();
+
+        var pw = Math.min(560, widthValue - 40);
+        var ph:Float = 260;
+        var px = Math.round((widthValue - pw) / 2);
+        var py = Math.round((heightValue - ph) / 2);
+        var g = dialogPanel.graphics;
+        g.clear();
+        g.beginFill(0x1E2530);
+        g.lineStyle(1, 0x3A4558);
+        g.drawRoundRect(px, py, pw, ph, 10, 10);
+        g.endFill();
+        place(dialogTitle, px + 20, py + 16, pw - 40, 26);
+        place(dialogBody, px + 20, py + 52, pw - 40, ph - 110);
+        dialogOk.x = px + 20;
+        dialogOk.y = py + ph - 46;
+        dialogCancel.x = px + 20 + 210 + 12;
+        dialogCancel.y = py + ph - 46;
+    }
+
+    private function closeDialog():Void {
+        if (dialog == null) return;
+        if (dialog.parent != null) dialog.parent.removeChild(dialog);
+        dialog = null;
+    }
+
     private function appendOutput(line:String):Void {
         lastActivity = Timer.stamp();
         buildLog.add(line + "\n");
@@ -726,6 +807,16 @@ class Workspace extends Sprite {
             setStatus("Install the Haxe toolchain first");
             return;
         }
+        if (mode == "build" && !Toolchain.hasLibrary("hxcpp")) {
+            var body = "Para compilar o .exe do Windows (BUILD) falta baixar:\n\n"
+                + "   - hxcpp: compilador C++ do Haxe (instalado pelo haxelib, precisa de internet)\n";
+            if (!Toolchain.hasMsvc()) {
+                body += "\nAtencao: o Visual Studio Build Tools (carga \"Desenvolvimento para desktop com C++\") tambem e necessario e nao foi encontrado. Ele precisa ser instalado a parte.\n";
+            }
+            body += "\nO RUN (Neko) funciona sem nada disso.";
+            showDialog("Falta instalar o hxcpp", body, "Baixar hxcpp e compilar", function() startLime("install"));
+            return;
+        }
         saveAll();
         busy = true;
         runMode = mode;
@@ -740,16 +831,27 @@ class Workspace extends Sprite {
         startedAt = Timer.stamp();
         lastActivity = startedAt;
         lastStatusSecond = -1;
-        var args = (mode == "run") ? ["test", "windows", "-neko"] : ["build", "windows"];
-        statusBase = (mode == "run") ? "Running (Neko)..." : "Building (native)...";
-        appendOutput("> lime " + args.join(" ") + "   [" + root + "]");
+        var args = switch (mode) {
+            case "run": ["test", "windows", "-neko"];
+            case "install": ["install", "hxcpp", "--always"];
+            default: ["build", "windows"];
+        };
+        statusBase = switch (mode) {
+            case "run": "Running (Neko)...";
+            case "install": "Downloading hxcpp...";
+            default: "Building (native)...";
+        };
+        appendOutput("> " + (mode == "install" ? "haxelib " : "lime ") + args.join(" ") + "   [" + root + "]");
+        if (mode == "build" && !Toolchain.hasMsvc()) {
+            appendOutput("Aviso: Visual Studio Build Tools (C++) nao encontrado. Se o build falhar, instale-o com a carga 'Desenvolvimento para desktop com C++'.");
+        }
         setStatus(statusBase);
         Thread.create(function() {
             var code = -1;
             try {
                 var previous = Sys.getCwd();
                 Sys.setCwd(root);
-                var proc = Toolchain.startLime(args);
+                var proc = (mode == "install") ? Toolchain.startHaxelib(args) : Toolchain.startLime(args);
                 Sys.setCwd(previous);
                 code = runProcess(proc, queue);
             } catch (error:Dynamic) {
@@ -787,7 +889,9 @@ class Workspace extends Sprite {
         busy = false;
         var ok = (code == 0);
         appendOutput(ok ? "--- Finished (exit 0) ---" : "--- Failed (exit " + code + ") ---");
-        if (runMode == "run") {
+        if (runMode == "install") {
+            setStatus(ok ? "hxcpp installed" : "hxcpp install failed (" + code + ")");
+        } else if (runMode == "run") {
             setStatus(ok ? "Application closed" : "Run failed (" + code + ")");
         } else {
             setStatus(ok ? "Windows build successful" : "Build failed (" + code + ")");
@@ -800,6 +904,7 @@ class Workspace extends Sprite {
         } catch (error:Dynamic) {
         }
         #end
+        if (runMode == "install" && ok) buildProject(); // continua o BUILD depois de instalar
     }
 
     private function onFrame(event:Event):Void {
@@ -831,6 +936,10 @@ class Workspace extends Sprite {
     }
 
     private function onKeyDown(event:KeyboardEvent):Void {
+        if (dialog != null) {
+            if (event.keyCode == Keyboard.ESCAPE) closeDialog();
+            return;
+        }
         if (event.keyCode == Keyboard.S && (event.ctrlKey || event.commandKey)) {
             saveActiveFile();
             event.preventDefault();
