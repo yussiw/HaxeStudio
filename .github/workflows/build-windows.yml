@@ -47,7 +47,10 @@ jobs:
           $exe = Get-ChildItem "bin/windows/bin" -Filter *.exe -File -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { throw "Build terminou mas nenhum .exe foi gerado em bin/windows/bin" }
           Write-Host "Executavel gerado: $($exe.FullName)"
-          $payload = Join-Path $PWD "package/payload"
+          $online = Join-Path $PWD "package-online"
+          New-Item -ItemType Directory -Force -Path $online | Out-Null
+          Copy-Item (Join-Path "bin/windows/bin" "*") $online -Recurse -Force
+          $payload = Join-Path $PWD "package-offline/payload"
           $haxeDir = Join-Path $payload "haxe"
           $repoDir = Join-Path $payload "haxelib"
           New-Item -ItemType Directory -Force -Path $haxeDir,$repoDir | Out-Null
@@ -73,39 +76,23 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          $stage = Join-Path $PWD "package"
-          $roots = @("bin/windows/bin", "export/windows/bin") | Where-Object { Test-Path $_ }
-          $files = @()
-          foreach ($root in $roots) {
-            $found = Get-ChildItem $root -Recurse -File
-            if ($found | Where-Object Extension -eq ".exe") {
-              $files = $found
-              $sourceRoot = (Resolve-Path $root).Path
-              break
-            }
-          }
-          if (-not ($files | Where-Object Extension -eq ".exe")) {
-            Write-Host "Build output directories:"
-            foreach ($dir in @("export", "bin")) {
-              if (Test-Path $dir) { Get-ChildItem $dir -Recurse -File | Select-Object -ExpandProperty FullName | ForEach-Object { Write-Host $_ } }
-            }
-            throw "Windows executable not found in bin/windows/bin or export/windows/bin."
-          }
-          foreach ($file in $files) {
-            $relative = $file.FullName.Substring($sourceRoot.Length).TrimStart('\','/')
-            $destination = Join-Path $stage $relative
-            New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
-            Copy-Item $file.FullName $destination -Force
-          }
+          $online = Join-Path $PWD "package-online"
+          $offline = Join-Path $PWD "package-offline"
+          if (-not (Get-ChildItem $online -Filter *.exe -File -ErrorAction SilentlyContinue)) { throw "Nenhum .exe em package-online." }
+          if (-not (Test-Path (Join-Path $offline "payload/sizes.txt"))) { throw "Payload offline nao foi montado." }
+          Copy-Item (Join-Path $online "*") $offline -Recurse -Force
           [xml]$project = Get-Content "project.xml"
           if ("${{ github.ref_type }}" -eq "tag") { $version = "${{ github.ref_name }}".Trim() } else { $version = [string]$project.project.app.version }
           $sha = "${{ github.sha }}".Substring(0,7)
-          $zipName = "HaxeStudio-$version-$sha-Windows.zip"
-          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipName -Force
-          "zip_name=$zipName" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $onlineZip = "HaxeStudio-$version-$sha-Windows-Online.zip"
+          $offlineZip = "HaxeStudio-$version-$sha-Windows-Offline.zip"
+          Compress-Archive -Path (Join-Path $online "*") -DestinationPath $onlineZip -Force
+          Compress-Archive -Path (Join-Path $offline "*") -DestinationPath $offlineZip -Force
+          "online_zip=$onlineZip" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "offline_zip=$offlineZip" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
           "version=$version" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Packaged executable from: $sourceRoot"
-          Write-Host "ZIP size: $((Get-Item $zipName).Length) bytes"
+          Write-Host "Online:  $onlineZip  ($((Get-Item $onlineZip).Length) bytes)"
+          Write-Host "Offline: $offlineZip  ($((Get-Item $offlineZip).Length) bytes)"
 
       - name: Publish Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -113,5 +100,7 @@ jobs:
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.package.outputs.version) }}
           target_commitish: ${{ github.sha }}
-          files: ${{ steps.package.outputs.zip_name }}
+          files: |
+            ${{ steps.package.outputs.online_zip }}
+            ${{ steps.package.outputs.offline_zip }}
           generate_release_notes: true

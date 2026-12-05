@@ -61,8 +61,73 @@ class Toolchain {
   Thread.create(function(){ var result=installSelected(lime,openfl,flixel); try File.saveContent(resultPath(),result) catch(_:Dynamic){}; });
   #end
  }
+ public static function hasPayload():Bool {
+  #if sys
+  return FileSystem.exists(Path.join([bundledRoot(),"haxe","haxe.exe"]));
+  #else
+  return false;
+  #end
+ }
+ private static inline var HAXE_URL="https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-win64.zip";
+ private static function psq(s:String):String return "'"+StringTools.replace(s,"'","''")+"'";
+ private static function runPs(script:String):Int {
+  #if sys
+  var f=Path.join([stateRoot(),"step.ps1"]);
+  var out=new haxe.io.BytesOutput();
+  out.writeByte(0xEF); out.writeByte(0xBB); out.writeByte(0xBF);
+  out.writeString(script);
+  File.saveBytes(f,out.getBytes());
+  var code=Sys.command("powershell",["-NoProfile","-ExecutionPolicy","Bypass","-File",f]);
+  try FileSystem.deleteFile(f) catch(_:Dynamic){}
+  return code;
+  #else
+  return -1;
+  #end
+ }
+ private static function installOnline(lime:Bool,openfl:Bool,flixel:Bool):String {
+  #if sys
+  var dst=root(); var parent=stateRoot();
+  try {
+   if(!FileSystem.exists(parent)) FileSystem.createDirectory(parent);
+   var tmp=Path.join([parent,"download"]); var zip=Path.join([tmp,"haxe.zip"]); var ext=Path.join([tmp,"extract"]);
+   writeStatus("Baixando o Haxe 4.3.7 da internet...");
+   var dl="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; New-Item -ItemType Directory -Force -Path "+psq(tmp)+" | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri "+psq(HAXE_URL)+" -OutFile "+psq(zip);
+   if(runPs(dl)!=0) return "Falha ao baixar o Haxe. Verifique a conexão com a internet e tente novamente.";
+   writeStatus("Extraindo o Haxe...");
+   var ex="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; Expand-Archive -Path "+psq(zip)+" -DestinationPath "+psq(ext)+" -Force; $h=Get-ChildItem "+psq(ext)+" -Filter haxe.exe -File -Recurse | Select-Object -First 1; if(-not $h){throw 'haxe.exe nao encontrado no download'}; New-Item -ItemType Directory -Force -Path "+psq(dst)+" | Out-Null; Copy-Item (Join-Path $h.DirectoryName '*') "+psq(dst)+" -Recurse -Force; Remove-Item "+psq(tmp)+" -Recurse -Force";
+   if(runPs(ex)!=0) return "Falha ao extrair o Haxe baixado.";
+   var hl=Path.join([dst,"haxelib.exe"]);
+   if(!FileSystem.exists(hl)) return "haxelib.exe ausente no download do Haxe.";
+   var local=Path.join([dst,"haxelib"]);
+   if(!FileSystem.exists(local)) FileSystem.createDirectory(local);
+   Sys.putEnv("HAXEPATH",dst); Sys.putEnv("PATH",dst+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",local);
+   if(Sys.command(hl,["setup",local])!=0) return "Falha ao configurar o Haxelib local.";
+   var wanted:Array<Array<String>>=[];
+   if(lime) wanted.push(["lime","8.3.2"]);
+   if(openfl) wanted.push(["openfl","9.5.2"]);
+   if(flixel) wanted.push(["flixel"]);
+   for(w in wanted) {
+    var ok=false;
+    for(attempt in 1...4) {
+     writeStatus("Baixando "+w[0]+" (tentativa "+attempt+" de 3)...");
+     var args=["install"].concat(w).concat(["--always"]);
+     if(Sys.command(hl,args)==0) { ok=true; break; }
+    }
+    if(!ok) return "Falha ao baixar "+w[0]+". Verifique a internet e tente novamente.";
+   }
+   var selected=["haxe","haxelib"];
+   if(lime) selected.push("lime"); if(openfl) selected.push("openfl"); if(flixel) selected.push("flixel");
+   File.saveContent(Path.join([parent,"installed-components.txt"]),selected.join("\n"));
+   File.saveContent(Path.join([dst,"setup.complete"]),"online");
+   writeStatus("Instalação concluída."); return "OK";
+  } catch(e:Dynamic) { return "Erro na instalação online: "+Std.string(e); }
+  #else
+  return "Instalação disponível apenas no Windows.";
+  #end
+ }
  private static function installSelected(lime:Bool,openfl:Bool,flixel:Bool):String {
   #if sys
+  if(!hasPayload()) return installOnline(lime,openfl,flixel);
   var src=bundledRoot(); var dst=root(); var parent=stateRoot();
   try {
    var h=Path.join([src,"haxe"]); var repo=Path.join([src,"haxelib"]);

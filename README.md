@@ -38,6 +38,15 @@ haxelib install hxcpp
 haxelib run lime setup
 ```
 
+## Downloads (Windows)
+
+Cada release traz dois ZIPs:
+
+- **`...-Windows-Online.zip`**: leve. Só o app; o Haxe e as bibliotecas escolhidas são baixados da internet na primeira execução.
+- **`...-Windows-Offline.zip`**: completo (cerca de 200 MB). Inclui o Haxe e as bibliotecas na pasta `payload/`, então a instalação não precisa de internet.
+
+O app detecta sozinho: se a pasta `payload/` existir ao lado do `.exe`, instala offline; se não, baixa online.
+
 ## Run
 
 ```sh
