@@ -213,6 +213,41 @@ class Toolchain {
   return new sys.io.Process(Path.join([root(),"haxelib.exe"]),["run","lime"].concat(args));
  }
  #end
+ // true se a biblioteca do haxelib esta instalada (ex.: "hxcpp")
+ public static function hasLibrary(name:String):Bool {
+  #if sys
+  if(!isInstalled()) return false;
+  prepare();
+  try {
+   var p=new sys.io.Process(Path.join([root(),"haxelib.exe"]),["path",name]);
+   p.stdout.readAll(); p.stderr.readAll();
+   var code=p.exitCode(); p.close();
+   return code==0;
+  } catch(_:Dynamic) {}
+  #end
+  return false;
+ }
+ // true se o Visual Studio com as ferramentas C++ foi encontrado (via vswhere)
+ public static function hasMsvc():Bool {
+  #if sys
+  try {
+   var pf=Sys.getEnv("ProgramFiles(x86)"); if(pf==null||pf=="") return false;
+   var vw=Path.join([pf,"Microsoft Visual Studio","Installer","vswhere.exe"]);
+   if(!FileSystem.exists(vw)) return false;
+   var p=new sys.io.Process(vw,["-latest","-products","*","-requires","Microsoft.VisualStudio.Component.VC.Tools.x86.x64","-property","installationPath"]);
+   var out=StringTools.trim(p.stdout.readAll().toString()); p.stderr.readAll(); p.exitCode(); p.close();
+   return out!="";
+  } catch(_:Dynamic) {}
+  #end
+  return false;
+ }
+ #if sys
+ public static function startHaxelib(args:Array<String>):sys.io.Process {
+  if(!isInstalled()) return null;
+  prepare();
+  return new sys.io.Process(Path.join([root(),"haxelib.exe"]),args);
+ }
+ #end
  public static function lime(args:Array<String>):Int {
   #if sys
   if(!isInstalled()) return -1; prepare(); return Sys.command(Path.join([root(),"haxelib.exe"]),["run","lime"].concat(args));
