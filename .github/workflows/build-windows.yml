@@ -37,7 +37,11 @@ jobs:
           Install-Lib "haxelib" "lime" "8.3.2"
           Install-Lib "haxelib" "openfl" "9.5.2"
           Install-Lib "haxelib" "hxcpp"
-          haxelib run lime setup -y
+          $PSNativeCommandUseErrorActionPreference = $false
+          haxelib run lime setup -y *> (Join-Path $env:TEMP "lime-setup.log")
+          $setupCode = $LASTEXITCODE
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($setupCode -ne 0) { Get-Content (Join-Path $env:TEMP "lime-setup.log") -Tail 20 | ForEach-Object { Write-Host $_ }; throw "lime setup falhou (exit $setupCode)" }
           haxelib run lime build windows -release
           if ($LASTEXITCODE -ne 0) { throw "lime build windows falhou (exit $LASTEXITCODE)" }
           $exe = Get-ChildItem "bin/windows/bin" -Filter *.exe -File -ErrorAction SilentlyContinue | Select-Object -First 1

@@ -167,7 +167,7 @@ class Workspace extends Sprite {
             var projectXml = Path.join([root, "project.xml"]);
             if (!FileSystem.exists(projectXml)) File.saveContent(projectXml, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<project>\n  <app title=\"Haxe Project\" file=\"HaxeProject\" main=\"Main\" version=\"1.0.0\" />\n  <window width=\"1280\" height=\"720\" fps=\"60\" />\n  <source path=\"source\" />\n  <haxelib name=\"lime\" />\n  <haxelib name=\"openfl\" />\n</project>\n");
             var readme = Path.join([root, "README.md"]);
-            if (!FileSystem.exists(readme)) File.saveContent(readme, "# Haxe Project\\n\\nOpen this folder in HaxeStudio. Build and run with the Windows target.\\n");
+            if (!FileSystem.exists(readme)) File.saveContent(readme, "# Haxe Project\n\nOpen this folder in HaxeStudio. Build and run with the Windows target.\n");
             projectRoot = FileSystem.fullPath(root);
             pathInput.text = projectRoot;
             openFiles = [];

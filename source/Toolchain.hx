@@ -96,7 +96,11 @@ class Toolchain {
   for(e in FileSystem.readDirectory(src)) { var a=Path.join([src,e]); var b=Path.join([dst,e]); if(FileSystem.isDirectory(a)) copyTree(a,b) else File.copy(a,b); }
   #end
  }
- private static function writeStatus(s:String):Void {\n  #if sys\n  try File.saveContent(statusPath(),s) catch(_:Dynamic){}\n  #end\n }
+ private static function writeStatus(s:String):Void {
+  #if sys
+  try File.saveContent(statusPath(),s) catch(_:Dynamic){}
+  #end
+ }
  public static function command(args:Array<String>):Int {
   #if sys
   if(!isInstalled()) return -1; prepare(); return Sys.command(Path.join([root(),"haxe.exe"]),args);
