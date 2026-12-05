@@ -1,6 +1,7 @@
 package ui;
 
 import haxe.io.Path;
+import haxe.Timer;
 import Toolchain;
 import openfl.display.Shape;
 import openfl.display.Sprite;
@@ -58,6 +59,7 @@ class Workspace extends Sprite {
     private var btnSave:Sprite;
     private var btnBuild:Sprite;
     private var btnRun:Sprite;
+    private var btnStop:Sprite;
     private var btnOutput:Sprite;
 
     private var widthValue:Float;
@@ -75,9 +77,14 @@ class Workspace extends Sprite {
     private var outputVisible:Bool = true;
     private var busy:Bool = false;
     private var runMode:String = "";
+    private var statusBase:String = "";
+    private var startedAt:Float = 0;
+    private var lastActivity:Float = 0;
+    private var lastStatusSecond:Int = -1;
     private var buildLog:StringBuf = new StringBuf();
     #if sys
     private var messages:Deque<String> = new Deque<String>();
+    private var currentProc:sys.io.Process = null;
     #end
 
     public function new(width:Float, height:Float) {
@@ -138,6 +145,7 @@ class Workspace extends Sprite {
         btnSave = addButton("SAVE", 62, 26, saveActiveFile);
         btnBuild = addButton("BUILD", 70, 26, buildProject);
         btnRun = addButton("RUN", 62, 26, runProject);
+        btnStop = addButton("STOP", 62, 26, stopRun);
         btnOutput = addButton("OUTPUT", 76, 26, toggleOutput);
 
         statusLabel = addLabel("Ready", 18, 0, 11, 0x9AA7B8, false, 400);
@@ -266,7 +274,9 @@ class Workspace extends Sprite {
         btnBuild.y = 14;
         btnRun.x = ex + 148;
         btnRun.y = 14;
-        btnOutput.x = ex + 218;
+        btnStop.x = ex + 218;
+        btnStop.y = 14;
+        btnOutput.x = ex + 288;
         btnOutput.y = 14;
 
         // Editor and output panel
@@ -651,6 +661,7 @@ class Workspace extends Sprite {
     // ------------------------------------------------------------------
 
     private function appendOutput(line:String):Void {
+        lastActivity = Timer.stamp();
         buildLog.add(line + "\n");
         output.appendText(line + "\n");
         if (output.text.length > MAX_OUTPUT_CHARS) {
@@ -660,11 +671,11 @@ class Workspace extends Sprite {
     }
 
     private function buildProject():Void {
-        startLime("build", ["build", "windows"]);
+        startLime("build");
     }
 
     private function runProject():Void {
-        startLime("run", ["test", "windows"]);
+        startLime("run");
     }
 
     #if sys
@@ -677,10 +688,37 @@ class Workspace extends Sprite {
     }
     #end
 
-    private function startLime(mode:String, args:Array<String>):Void {
+    #if sys
+    private function runProcess(proc:sys.io.Process, queue:Deque<String>):Int {
+        if (proc == null) {
+            queue.add("Could not start the process.");
+            return -1;
+        }
+        currentProc = proc;
+        try {
+            proc.stdin.close();
+        } catch (e:Dynamic) {
+        }
+        var errorDone = new Lock();
+        var errorInput = proc.stderr;
+        Thread.create(function() {
+            pump(errorInput, queue);
+            errorDone.release();
+        });
+        pump(proc.stdout, queue);
+        errorDone.wait();
+        var code = proc.exitCode();
+        proc.close();
+        currentProc = null;
+        return code;
+    }
+
+    #end
+
+    private function startLime(mode:String):Void {
         #if sys
         if (busy) {
-            setStatus("Already running - see Output");
+            setStatus("Already running - press STOP or wait (see Output)");
             return;
         }
         if (!requireProject()) return;
@@ -699,8 +737,13 @@ class Workspace extends Sprite {
         }
         var root = projectRoot;
         var queue = messages;
+        startedAt = Timer.stamp();
+        lastActivity = startedAt;
+        lastStatusSecond = -1;
+        var args = (mode == "run") ? ["test", "windows", "-neko"] : ["build", "windows"];
+        statusBase = (mode == "run") ? "Running (Neko)..." : "Building (native)...";
         appendOutput("> lime " + args.join(" ") + "   [" + root + "]");
-        setStatus(mode == "run" ? "Running... (see Output)" : "Building... (see Output)");
+        setStatus(statusBase);
         Thread.create(function() {
             var code = -1;
             try {
@@ -708,20 +751,7 @@ class Workspace extends Sprite {
                 Sys.setCwd(root);
                 var proc = Toolchain.startLime(args);
                 Sys.setCwd(previous);
-                if (proc == null) {
-                    queue.add("Could not start the Haxe toolchain.");
-                } else {
-                    var errorDone = new Lock();
-                    var errorInput = proc.stderr;
-                    Thread.create(function() {
-                        pump(errorInput, queue);
-                        errorDone.release();
-                    });
-                    pump(proc.stdout, queue);
-                    errorDone.wait();
-                    code = proc.exitCode();
-                    proc.close();
-                }
+                code = runProcess(proc, queue);
             } catch (error:Dynamic) {
                 queue.add("Error: " + Std.string(error));
             }
@@ -729,6 +759,27 @@ class Workspace extends Sprite {
         });
         #else
         setStatus("Build and run are unavailable on this target");
+        #end
+    }
+
+    private function stopRun():Void {
+        #if sys
+        var proc = currentProc;
+        if (!busy || proc == null) {
+            setStatus("Nothing is running");
+            return;
+        }
+        appendOutput("--- Stopping ---");
+        Thread.create(function() {
+            try {
+                Sys.command("taskkill", ["/PID", Std.string(proc.getPid()), "/T", "/F"]);
+            } catch (e:Dynamic) {
+            }
+            try {
+                proc.kill();
+            } catch (e:Dynamic) {
+            }
+        });
         #end
     }
 
@@ -763,6 +814,17 @@ class Workspace extends Sprite {
                 finishRun(parsed == null ? -1 : parsed);
             } else {
                 appendOutput(line);
+            }
+        }
+        if (busy) {
+            var now = Timer.stamp();
+            var elapsed = Std.int(now - startedAt);
+            if (elapsed != lastStatusSecond) {
+                lastStatusSecond = elapsed;
+                setStatus(statusBase + " " + elapsed + "s");
+            }
+            if (now - lastActivity >= 20) {
+                appendOutput("... still running (" + elapsed + "s, no new output)");
             }
         }
         #end
