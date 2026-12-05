@@ -68,6 +68,7 @@ class Toolchain {
   return false;
   #end
  }
+ private static inline var NEKO_URL="https://github.com/HaxeFoundation/neko/releases/download/v2-4-0/neko-2.4.0-win64.zip";
  private static inline var HAXE_URL="https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-win64.zip";
  private static function psq(s:String):String return "'"+StringTools.replace(s,"'","''")+"'";
  private static function runPs(script:String):Int {
@@ -84,6 +85,32 @@ class Toolchain {
   return -1;
   #end
  }
+ private static function checkHaxelib(dst:String,local:String):String {
+  #if sys
+  var hl=Path.join([dst,"haxelib.exe"]);
+  var code=Sys.command(hl,["setup",local]);
+  if(code==0) return null;
+  var hx=Sys.command(Path.join([dst,"haxe.exe"]),["-version"]);
+  var neko=FileSystem.exists(Path.join([dst,"neko.dll"]));
+  var names:Array<String>=[];
+  try {
+   for(e in FileSystem.readDirectory(dst)) {
+    var l=e.toLowerCase();
+    if(StringTools.endsWith(l,".dll")||StringTools.endsWith(l,".exe")||StringTools.endsWith(l,".ndll")) names.push(e);
+   }
+  } catch(_:Dynamic) {}
+  var report="haxelib.exe setup => "+code+" (0x"+StringTools.hex(code,8)+")\n"
+   +"haxe.exe -version => "+hx+" (0x"+StringTools.hex(hx,8)+")\n"
+   +"neko.dll presente: "+(neko?"sim":"nao")+"\n"
+   +"Pasta: "+dst+"\n"
+   +"Arquivos:\n"+names.join("\n");
+  try File.saveContent(Path.join([stateRoot(),"diagnostico.txt"]),report) catch(_:Dynamic){}
+  var why=(code==-1073741515)?" (0xC0000135: falta uma DLL)":"";
+  return "Falha ao iniciar o haxelib.exe: codigo "+code+why+". haxe.exe: "+hx+". neko.dll: "+(neko?"presente":"AUSENTE")+". Detalhes em diagnostico.txt (pasta HaxeStudio no AppData).";
+  #else
+  return "Instalação disponível apenas no Windows.";
+  #end
+ }
  private static function installOnline(lime:Bool,openfl:Bool,flixel:Bool):String {
   #if sys
   var dst=root(); var parent=stateRoot();
@@ -96,12 +123,17 @@ class Toolchain {
    writeStatus("Extraindo o Haxe...");
    var ex="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; Expand-Archive -Path "+psq(zip)+" -DestinationPath "+psq(ext)+" -Force; $h=Get-ChildItem "+psq(ext)+" -Filter haxe.exe -File -Recurse | Select-Object -First 1; if(-not $h){throw 'haxe.exe nao encontrado no download'}; New-Item -ItemType Directory -Force -Path "+psq(dst)+" | Out-Null; Copy-Item (Join-Path $h.DirectoryName '*') "+psq(dst)+" -Recurse -Force; Remove-Item "+psq(tmp)+" -Recurse -Force";
    if(runPs(ex)!=0) return "Falha ao extrair o Haxe baixado.";
+   if(!FileSystem.exists(Path.join([dst,"neko.dll"]))) {
+    writeStatus("Baixando o Neko (necessário para o Haxelib)...");
+    var nk="$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; New-Item -ItemType Directory -Force -Path "+psq(tmp)+" | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri "+psq(NEKO_URL)+" -OutFile "+psq(Path.join([tmp,"neko.zip"]))+"; Expand-Archive -Path "+psq(Path.join([tmp,"neko.zip"]))+" -DestinationPath "+psq(Path.join([tmp,"neko"]))+" -Force; $n=Get-ChildItem "+psq(Path.join([tmp,"neko"]))+" -Filter neko.dll -File -Recurse | Select-Object -First 1; if(-not $n){throw 'neko.dll nao encontrado'}; Copy-Item (Join-Path $n.DirectoryName '*') "+psq(dst)+" -Recurse -Force; Remove-Item "+psq(tmp)+" -Recurse -Force";
+    if(runPs(nk)!=0) return "Falha ao baixar o Neko. Verifique a conexão com a internet e tente novamente.";
+   }
    var hl=Path.join([dst,"haxelib.exe"]);
    if(!FileSystem.exists(hl)) return "haxelib.exe ausente no download do Haxe.";
    var local=Path.join([dst,"haxelib"]);
    if(!FileSystem.exists(local)) FileSystem.createDirectory(local);
-   Sys.putEnv("HAXEPATH",dst); Sys.putEnv("PATH",dst+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",local);
-   if(Sys.command(hl,["setup",local])!=0) return "Falha ao configurar o Haxelib local.";
+   Sys.putEnv("HAXEPATH",dst); Sys.putEnv("PATH",dst+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",local); Sys.putEnv("NEKOPATH",dst);
+   var msg=checkHaxelib(dst,local); if(msg!=null) return msg;
    var wanted:Array<Array<String>>=[];
    if(lime) wanted.push(["lime","8.3.2"]);
    if(openfl) wanted.push(["openfl","9.5.2"]);
@@ -142,9 +174,8 @@ class Toolchain {
    FileSystem.createDirectory(local);
    writeStatus("Copiando bibliotecas e dependências incluídas...");
    if(lime || openfl || flixel) copyTree(repo,local);
-   Sys.putEnv("HAXEPATH",dst); Sys.putEnv("PATH",dst+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",local);
-   var code=Sys.command(Path.join([dst,"haxelib.exe"]),["setup",local]);
-   if(code!=0) return "Falha ao configurar Haxelib local ("+code+").";
+   Sys.putEnv("HAXEPATH",dst); Sys.putEnv("PATH",dst+";"+Sys.getEnv("PATH")); Sys.putEnv("HAXELIB_PATH",local); Sys.putEnv("NEKOPATH",dst);
+   var msg=checkHaxelib(dst,local); if(msg!=null) return msg;
    var selected=["haxe","haxelib"];
    if(lime) selected.push("lime"); if(openfl) selected.push("openfl"); if(flixel) selected.push("flixel");
    File.saveContent(Path.join([parent,"installed-components.txt"]),selected.join("\n"));
