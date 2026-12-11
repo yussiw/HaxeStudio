@@ -34,6 +34,7 @@ jobs:
           haxelib install openfl 9.5.2 --always
           haxelib install hxcpp --always
           haxelib run lime setup -y
+          haxelib run lime setup android -y
       - name: Build APK
         run: |
           haxelib run lime build android -release
