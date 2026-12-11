@@ -186,6 +186,9 @@ class Workspace extends Sprite {
 
         addEventListener(Event.ADDED_TO_STAGE, onAdded);
         addEventListener(Event.ENTER_FRAME, onFrame);
+        #if android
+        addEventListener(Event.ACTIVATE, onAndroidActivate);
+        #end
         addEventListener(MouseEvent.MOUSE_WHEEL, onWheel);
     }
 
@@ -414,6 +417,29 @@ class Workspace extends Sprite {
         refreshTabs();
     }
 
+    #if android
+    private function onAndroidActivate(event:Event):Void {
+        if (!AndroidStorage.hasStorageAccess()) {
+            setStatus("Allow all-files access for HaxeStudio in Android settings");
+            return;
+        }
+        var root = Path.join([AndroidStorage.getStorageRoot(), ".HaxeStudio"]);
+        var projects = Path.join([root, "Projects"]);
+        try {
+            if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+            if (!FileSystem.exists(projects)) FileSystem.createDirectory(projects);
+            var libraries = Path.join([root, "Libraries"]);
+            var settings = Path.join([root, "Settings"]);
+            if (!FileSystem.exists(libraries)) FileSystem.createDirectory(libraries);
+            if (!FileSystem.exists(settings)) FileSystem.createDirectory(settings);
+            if (projectRoot == "") pathInput.text = projects;
+            setStatus("Storage ready - .HaxeStudio/Projects");
+            refreshExplorer();
+        } catch (error:Dynamic) {
+            setStatus("Could not initialize .HaxeStudio storage: " + Std.string(error));
+        }
+    }
+    #end
     private function setStatus(value:String):Void {
         if (statusLabel != null) statusLabel.text = value;
     }
