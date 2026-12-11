@@ -101,6 +101,9 @@ class Workspace extends Sprite {
         background = new Shape();
         addChild(background);
         createInterface();
+        #if android
+        pathInput.text = Path.join([Sys.getCwd(), "HaxeProjects", "MyProject"]);
+        #end
         layout();
         refreshExplorer();
         refreshTabs();
@@ -279,7 +282,7 @@ class Workspace extends Sprite {
             explorerLabel.x = pad;
             explorerLabel.y = 260;
             explorerLabel.visible = true;
-            var toolbarY:Float = 292;
+            var toolbarY:Float = 322;
             var buttonW = (usable - 16) / 3;
             btnSave.x = pad;
             btnSave.y = toolbarY;
@@ -518,7 +521,7 @@ class Workspace extends Sprite {
         }
         var mobile = widthValue < 700;
         var listTop = mobile ? 278 : EXPLORER_TOP;
-        var capacity = mobile ? 1 : Std.int((heightValue - FOOTER_HEIGHT - 8 - listTop) / ROW_HEIGHT) - 1;
+        var capacity = mobile ? 2 : Std.int((heightValue - FOOTER_HEIGHT - 8 - listTop) / ROW_HEIGHT) - 1;
         if (capacity < 1) capacity = 1;
         var maxScroll = explorerRows.length - capacity;
         if (maxScroll < 0) maxScroll = 0;
@@ -684,7 +687,7 @@ class Workspace extends Sprite {
     private function refreshTabs():Void {
         clearItems(tabItems);
         var x:Float = SIDEBAR_WIDTH + 18;
-        var y:Float = HEADER_HEIGHT + 8;
+        var y:Float = widthValue < 700 ? 370 : HEADER_HEIGHT + 8;
         for (path in openFiles) {
             if (x > widthValue - 120) break;
             var tabPath = path;
@@ -876,7 +879,9 @@ class Workspace extends Sprite {
     #end
 
     private function startLime(mode:String):Void {
-        #if sys
+        #if android
+        setStatus("Android build and run support is not available yet");
+        #elseif sys
         if (busy) {
             setStatus("Already running - press STOP or wait (see Output)");
             return;
