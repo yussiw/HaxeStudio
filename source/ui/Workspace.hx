@@ -2,6 +2,9 @@ package ui;
 
 import haxe.io.Path;
 import haxe.Timer;
+#if android
+import AndroidStorage;
+#end
 import Toolchain;
 import openfl.display.Shape;
 import openfl.display.Sprite;
@@ -105,12 +108,29 @@ class Workspace extends Sprite {
         outputVisible = false;
         #end
         #if android
-        pathInput.text = Path.join([Sys.getCwd(), "HaxeStudioProject"]);
+        AndroidStorage.requestAccess();
+        var storageRoot = AndroidStorage.getStorageRoot();
+        var studioRoot = Path.join([storageRoot, ".HaxeStudio"]);
+        var projectsRoot = Path.join([studioRoot, "Projects"]);
+        try {
+            if (!FileSystem.exists(studioRoot)) FileSystem.createDirectory(studioRoot);
+            if (!FileSystem.exists(projectsRoot)) FileSystem.createDirectory(projectsRoot);
+            var librariesRoot = Path.join([studioRoot, "Libraries"]);
+            var settingsRoot = Path.join([studioRoot, "Settings"]);
+            if (!FileSystem.exists(librariesRoot)) FileSystem.createDirectory(librariesRoot);
+            if (!FileSystem.exists(settingsRoot)) FileSystem.createDirectory(settingsRoot);
+        } catch (error:Dynamic) {}
+        pathInput.text = projectsRoot;
         #end
         layout();
         refreshExplorer();
         refreshTabs();
+        #if android
+        if (AndroidStorage.hasStorageAccess()) setStatus("Storage ready - .HaxeStudio/Projects");
+        else setStatus("Allow all-files access for HaxeStudio in Android settings");
+        #else
         setStatus("Create or open a Haxe project");
+        #end
     }
 
     // ------------------------------------------------------------------
