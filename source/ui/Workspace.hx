@@ -260,7 +260,12 @@ class Workspace extends Sprite {
 
     private function layout():Void {
         positionDialog();
-        var mobile = widthValue < 700;
+        var mobile = false;
+        #if android
+        mobile = true;
+        #else
+        mobile = widthValue < 700;
+        #end
         var g = background.graphics;
         g.clear();
         g.beginFill(0x111318);
