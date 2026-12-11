@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <project>
-    <dependency name="haxestudio-storage" path="src" if="android" />
+    <java path="src" if="android" />
     <android extension="org.haxe.extension.HaxeStudioStorage" />
 </project>
