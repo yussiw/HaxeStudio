@@ -9,21 +9,19 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
 
-public final class HaxeStudioStorage {
-    private HaxeStudioStorage() {}
-
+public final class HaxeStudioStorage extends Extension {
     public static String getStorageRoot() {
         return Environment.getExternalStorageDirectory().getAbsolutePath();
     }
 
     public static boolean hasStorageAccess() {
-        Activity activity = org.haxe.lime.GameActivity.getInstance();
+        Activity activity = mainActivity;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return Environment.isExternalStorageManager();
         return activity != null && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
     public static void requestAccess() {
-        final Activity activity = org.haxe.lime.GameActivity.getInstance();
+        final Activity activity = mainActivity;
         if (activity == null) return;
         activity.runOnUiThread(() -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
