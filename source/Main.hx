@@ -24,17 +24,19 @@ class Main extends Sprite {
         stage.align = StageAlign.TOP_LEFT;
         stage.addEventListener(Event.RESIZE, onResize);
 
-        if (Toolchain.isInstalled()) {
-            openWorkspace();
-        } else {
-            showSetup();
-        }
+        #if android
+        openWorkspace();
+        #else
+        if (Toolchain.isInstalled()) openWorkspace(); else showSetup();
+        #end
     }
 
     private function showSetup():Void {
+        #if !android
         if (stage.window != null) stage.window.maximized = false;
         setup = new SetupScreen(stage.stageWidth, stage.stageHeight, openWorkspace);
         addChild(setup);
+        #end
     }
 
     private function openWorkspace():Void {
@@ -46,7 +48,9 @@ class Main extends Sprite {
             workspace = new Workspace(stage.stageWidth, stage.stageHeight);
             addChild(workspace);
         }
+        #if !android
         if (stage.window != null) stage.window.maximized = true;
+        #end
     }
 
     private function onResize(event:Event):Void {
