@@ -23,6 +23,10 @@ class Main extends Sprite {
         stage.scaleMode = StageScaleMode.NO_SCALE;
         stage.align = StageAlign.TOP_LEFT;
         stage.addEventListener(Event.RESIZE, onResize);
+        #if android
+        AndroidStorage.setImmersiveMode();
+        addEventListener(Event.ACTIVATE, onAndroidActivate);
+        #end
 
         #if android
         openWorkspace();
@@ -30,6 +34,12 @@ class Main extends Sprite {
         if (Toolchain.isInstalled()) openWorkspace(); else showSetup();
         #end
     }
+
+    #if android
+    private function onAndroidActivate(event:Event):Void {
+        AndroidStorage.setImmersiveMode();
+    }
+    #end
 
     private function showSetup():Void {
         #if !android
