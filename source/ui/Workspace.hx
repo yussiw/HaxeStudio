@@ -231,83 +231,156 @@ class Workspace extends Sprite {
 
     private function layout():Void {
         positionDialog();
-        var bodyHeight = heightValue - HEADER_HEIGHT - FOOTER_HEIGHT;
+        var mobile = widthValue < 700;
         var g = background.graphics;
         g.clear();
         g.beginFill(0x111318);
         g.drawRect(0, 0, widthValue, heightValue);
         g.endFill();
-        g.beginFill(0x1A1F28);
-        g.drawRect(0, 0, widthValue, HEADER_HEIGHT);
-        g.endFill();
-        g.beginFill(0x171B22);
-        g.drawRect(0, HEADER_HEIGHT, SIDEBAR_WIDTH, bodyHeight);
-        g.endFill();
-        g.beginFill(0x252C38);
-        g.drawRect(SIDEBAR_WIDTH, HEADER_HEIGHT, 1, bodyHeight);
-        g.endFill();
-        g.beginFill(0x1A1F28);
-        g.drawRect(0, heightValue - FOOTER_HEIGHT, widthValue, FOOTER_HEIGHT);
-        g.endFill();
 
-        // Sidebar
-        var sx:Float = 18;
-        var sw:Float = SIDEBAR_WIDTH - 36;
-        title.x = sx;
-        title.y = 14;
-        projectLabel.x = sx;
-        projectLabel.y = HEADER_HEIGHT + 14;
-        place(pathInput, sx, HEADER_HEIGHT + 36, sw, 28);
-        btnNew.x = sx;
-        btnNew.y = HEADER_HEIGHT + 72;
-        btnOpen.x = sx + sw - 70;
-        btnOpen.y = HEADER_HEIGHT + 72;
-        nameLabel.x = sx;
-        nameLabel.y = HEADER_HEIGHT + 112;
-        place(nameInput, sx, HEADER_HEIGHT + 134, sw, 28);
-        btnFile.x = sx;
-        btnFile.y = HEADER_HEIGHT + 170;
-        btnFolder.x = sx + 78;
-        btnFolder.y = HEADER_HEIGHT + 170;
-        btnRefresh.x = sx + 162;
-        btnRefresh.y = HEADER_HEIGHT + 170;
-        explorerLabel.x = sx;
-        explorerLabel.y = HEADER_HEIGHT + 210;
+        if (mobile) {
+            outputVisible = false;
+            var pad:Float = 12;
+            var usable = Math.max(120, widthValue - pad * 2);
+            g.beginFill(0x1A1F28);
+            g.drawRect(0, 0, widthValue, 48);
+            g.endFill();
+            g.beginFill(0x1A1F28);
+            g.drawRect(0, heightValue - 30, widthValue, 30);
+            g.endFill();
 
-        // Toolbar (above the editor, never over the title)
-        var ex:Float = SIDEBAR_WIDTH + 18;
-        btnSave.x = ex;
-        btnSave.y = 14;
-        btnBuild.x = ex + 70;
-        btnBuild.y = 14;
-        btnRun.x = ex + 148;
-        btnRun.y = 14;
-        btnStop.x = ex + 218;
-        btnStop.y = 14;
-        btnOutput.x = ex + 288;
-        btnOutput.y = 14;
+            title.x = pad;
+            title.y = 12;
+            title.width = usable;
+            projectLabel.x = pad;
+            projectLabel.y = 54;
+            place(pathInput, pad, 74, usable, 40);
+            var half = (usable - 8) / 2;
+            btnNew.x = pad;
+            btnNew.y = 120;
+            btnNew.scaleX = half / 70;
+            btnOpen.x = pad + half + 8;
+            btnOpen.y = 120;
+            btnOpen.scaleX = half / 70;
 
-        // Editor and output panel
-        var contentWidth = Math.max(120, widthValue - SIDEBAR_WIDTH - 36);
-        var contentBottom = heightValue - FOOTER_HEIGHT - 10;
-        var outputHeight:Float = outputVisible ? OUTPUT_HEIGHT : 0;
-        var editorTop = HEADER_HEIGHT + 8 + TAB_HEIGHT + 6;
-        var editorBottom = contentBottom - outputHeight - (outputVisible ? 8 : 0);
-        place(editor, ex, editorTop, contentWidth, Math.max(100, editorBottom - editorTop));
+            nameLabel.x = pad;
+            nameLabel.y = 158;
+            place(nameInput, pad, 178, usable, 40);
+            btnFile.x = pad;
+            btnFile.y = 224;
+            btnFile.scaleX = (usable - 16) / 70;
+            btnFolder.x = pad + (usable - 16) / 3 + 8;
+            btnFolder.y = 224;
+            btnFolder.scaleX = ((usable - 16) / 3) / 76;
+            btnRefresh.x = pad + 2 * ((usable - 16) / 3 + 8);
+            btnRefresh.y = 224;
+            btnRefresh.scaleX = ((usable - 16) / 3) / 82;
 
-        outputTitle.visible = outputVisible;
-        output.visible = outputVisible;
-        if (outputVisible) {
-            outputTitle.x = ex;
-            outputTitle.y = editorBottom + 6;
-            place(output, ex, editorBottom + 26, contentWidth, Math.max(40, contentBottom - editorBottom - 26));
+            explorerLabel.x = pad;
+            explorerLabel.y = 260;
+            explorerLabel.visible = true;
+            var toolbarY:Float = 292;
+            var buttonW = (usable - 16) / 3;
+            btnSave.x = pad;
+            btnSave.y = toolbarY;
+            btnSave.scaleX = buttonW / 62;
+            btnBuild.x = pad + buttonW + 8;
+            btnBuild.y = toolbarY;
+            btnBuild.scaleX = buttonW / 70;
+            btnRun.x = pad + 2 * (buttonW + 8);
+            btnRun.y = toolbarY;
+            btnRun.scaleX = buttonW / 62;
+            btnStop.x = pad;
+            btnStop.y = toolbarY + 34;
+            btnStop.scaleX = buttonW / 62;
+            btnOutput.x = pad + buttonW + 8;
+            btnOutput.y = toolbarY + 34;
+            btnOutput.scaleX = buttonW / 76;
+
+            var editorTop:Float = toolbarY + 72;
+            var footerY = heightValue - FOOTER_HEIGHT;
+            var outH:Float = outputVisible ? Math.min(110, heightValue * 0.16) : 0;
+            var editorBottom = footerY - outH - (outputVisible ? 8 : 0);
+            place(editor, pad, editorTop, usable, Math.max(100, editorBottom - editorTop));
+            outputTitle.visible = outputVisible;
+            output.visible = outputVisible;
+            if (outputVisible) {
+                outputTitle.x = pad;
+                outputTitle.y = editorBottom + 2;
+                place(output, pad, editorBottom + 20, usable, Math.max(40, footerY - editorBottom - 22));
+            }
+            place(statusLabel, pad, heightValue - FOOTER_HEIGHT + 6, usable, 20);
+            hintLabel.visible = false;
+        } else {
+            btnNew.scaleX = btnOpen.scaleX = btnFile.scaleX = btnFolder.scaleX = btnRefresh.scaleX = 1;
+            btnSave.scaleX = btnBuild.scaleX = btnRun.scaleX = btnStop.scaleX = btnOutput.scaleX = 1;
+            hintLabel.visible = true;
+            var bodyHeight = heightValue - HEADER_HEIGHT - FOOTER_HEIGHT;
+            g.beginFill(0x1A1F28);
+            g.drawRect(0, 0, widthValue, HEADER_HEIGHT);
+            g.endFill();
+            g.beginFill(0x171B22);
+            g.drawRect(0, HEADER_HEIGHT, SIDEBAR_WIDTH, bodyHeight);
+            g.endFill();
+            g.beginFill(0x252C38);
+            g.drawRect(SIDEBAR_WIDTH, HEADER_HEIGHT, 1, bodyHeight);
+            g.endFill();
+            g.beginFill(0x1A1F28);
+            g.drawRect(0, heightValue - FOOTER_HEIGHT, widthValue, FOOTER_HEIGHT);
+            g.endFill();
+
+            var sx:Float = 18;
+            var sw:Float = SIDEBAR_WIDTH - 36;
+            title.x = sx;
+            title.y = 14;
+            projectLabel.x = sx;
+            projectLabel.y = HEADER_HEIGHT + 14;
+            place(pathInput, sx, HEADER_HEIGHT + 36, sw, 28);
+            btnNew.x = sx;
+            btnNew.y = HEADER_HEIGHT + 72;
+            btnOpen.x = sx + sw - 70;
+            btnOpen.y = HEADER_HEIGHT + 72;
+            nameLabel.x = sx;
+            nameLabel.y = HEADER_HEIGHT + 112;
+            place(nameInput, sx, HEADER_HEIGHT + 134, sw, 28);
+            btnFile.x = sx;
+            btnFile.y = HEADER_HEIGHT + 170;
+            btnFolder.x = sx + 78;
+            btnFolder.y = HEADER_HEIGHT + 170;
+            btnRefresh.x = sx + 162;
+            btnRefresh.y = HEADER_HEIGHT + 170;
+            explorerLabel.x = sx;
+            explorerLabel.y = HEADER_HEIGHT + 210;
+
+            var ex:Float = SIDEBAR_WIDTH + 18;
+            btnSave.x = ex;
+            btnSave.y = 14;
+            btnBuild.x = ex + 70;
+            btnBuild.y = 14;
+            btnRun.x = ex + 148;
+            btnRun.y = 14;
+            btnStop.x = ex + 218;
+            btnStop.y = 14;
+            btnOutput.x = ex + 288;
+            btnOutput.y = 14;
+
+            var contentWidth = Math.max(120, widthValue - SIDEBAR_WIDTH - 36);
+            var contentBottom = heightValue - FOOTER_HEIGHT - 10;
+            var outHeight:Float = outputVisible ? OUTPUT_HEIGHT : 0;
+            var editorTop = HEADER_HEIGHT + 8 + TAB_HEIGHT + 6;
+            var editorBottom = contentBottom - outHeight - (outputVisible ? 8 : 0);
+            place(editor, ex, editorTop, contentWidth, Math.max(100, editorBottom - editorTop));
+            outputTitle.visible = outputVisible;
+            output.visible = outputVisible;
+            if (outputVisible) {
+                outputTitle.x = ex;
+                outputTitle.y = editorBottom + 6;
+                place(output, ex, editorBottom + 26, contentWidth, Math.max(40, contentBottom - editorBottom - 26));
+            }
+            place(statusLabel, 18, heightValue - FOOTER_HEIGHT + 7, Math.max(100, widthValue - 380), 20);
+            place(hintLabel, widthValue - 320, heightValue - FOOTER_HEIGHT + 7, 300, 20);
         }
-
-        // Footer
-        place(statusLabel, 18, heightValue - FOOTER_HEIGHT + 7, Math.max(100, widthValue - 380), 20);
-        place(hintLabel, widthValue - 320, heightValue - FOOTER_HEIGHT + 7, 300, 20);
     }
-
     public function resize(width:Float, height:Float):Void {
         widthValue = width;
         heightValue = height;
@@ -420,7 +493,11 @@ class Workspace extends Sprite {
     // ------------------------------------------------------------------
 
     private function rowLabel(value:String, depth:Int, rowIndex:Int, color:Int, bold:Bool):TextField {
-        var field = addLabel(value, 18 + depth * 14, EXPLORER_TOP + rowIndex * ROW_HEIGHT, 12, color, bold, SIDEBAR_WIDTH - 36 - depth * 14);
+        var mobile = widthValue < 700;
+        var top = mobile ? 278 : EXPLORER_TOP;
+        var left = mobile ? 18 : 18 + depth * 14;
+        var available = mobile ? widthValue - 36 - depth * 12 : SIDEBAR_WIDTH - 36 - depth * 14;
+        var field = addLabel(value, left, top + rowIndex * (mobile ? 20 : ROW_HEIGHT), 12, color, bold, available);
         field.height = ROW_HEIGHT;
         return field;
     }
@@ -439,7 +516,9 @@ class Workspace extends Sprite {
         } catch (error:Dynamic) {
             setStatus("Could not read the project folder");
         }
-        var capacity = Std.int((heightValue - FOOTER_HEIGHT - 8 - EXPLORER_TOP) / ROW_HEIGHT) - 1;
+        var mobile = widthValue < 700;
+        var listTop = mobile ? 278 : EXPLORER_TOP;
+        var capacity = mobile ? 1 : Std.int((heightValue - FOOTER_HEIGHT - 8 - listTop) / ROW_HEIGHT) - 1;
         if (capacity < 1) capacity = 1;
         var maxScroll = explorerRows.length - capacity;
         if (maxScroll < 0) maxScroll = 0;
