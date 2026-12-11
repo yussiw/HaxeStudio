@@ -102,7 +102,10 @@ class Workspace extends Sprite {
         addChild(background);
         createInterface();
         #if android
-        pathInput.text = Path.join([Sys.getCwd(), "HaxeProjects", "MyProject"]);
+        outputVisible = false;
+        #end
+        #if android
+        pathInput.text = Path.join([Sys.getCwd(), "HaxeStudioProject"]);
         #end
         layout();
         refreshExplorer();
@@ -242,7 +245,6 @@ class Workspace extends Sprite {
         g.endFill();
 
         if (mobile) {
-            outputVisible = false;
             var pad:Float = 12;
             var usable = Math.max(120, widthValue - pad * 2);
             g.beginFill(0x1A1F28);
@@ -521,7 +523,7 @@ class Workspace extends Sprite {
         }
         var mobile = widthValue < 700;
         var listTop = mobile ? 278 : EXPLORER_TOP;
-        var capacity = mobile ? 2 : Std.int((heightValue - FOOTER_HEIGHT - 8 - listTop) / ROW_HEIGHT) - 1;
+        var capacity = mobile ? 1 : Std.int((heightValue - FOOTER_HEIGHT - 8 - listTop) / ROW_HEIGHT) - 1;
         if (capacity < 1) capacity = 1;
         var maxScroll = explorerRows.length - capacity;
         if (maxScroll < 0) maxScroll = 0;
@@ -686,7 +688,7 @@ class Workspace extends Sprite {
 
     private function refreshTabs():Void {
         clearItems(tabItems);
-        var x:Float = SIDEBAR_WIDTH + 18;
+        var x:Float = widthValue < 700 ? 12 : SIDEBAR_WIDTH + 18;
         var y:Float = widthValue < 700 ? 370 : HEADER_HEIGHT + 8;
         for (path in openFiles) {
             if (x > widthValue - 120) break;
