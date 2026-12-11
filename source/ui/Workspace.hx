@@ -802,7 +802,7 @@ class Workspace extends Sprite {
         dialog.graphics.endFill();
 
         var pw = Math.min(560, widthValue - 40);
-        var ph:Float = 260;
+        var ph:Float = Math.min(heightValue - 40, dialogBody.text.length > 220 ? 430 : 260);
         var px = Math.round((widthValue - pw) / 2);
         var py = Math.round((heightValue - ph) / 2);
         var g = dialogPanel.graphics;
