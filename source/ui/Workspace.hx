@@ -840,7 +840,27 @@ class Workspace extends Sprite {
     }
 
     private function runProject():Void {
+        #if android
+        showDialog(
+            "Como abrir a prévia do jogo",
+            "AVISO: a prévia Android ainda não está ativa nesta versão. O botão RUN não vai compilar nem abrir o jogo ainda.\n\n"
+            + "Quando a integração estiver disponível, o fluxo será:\n"
+            + "1. Instale e abra o Termux.\n"
+            + "2. No Termux, execute: pkg install haxe git\n"
+            + "3. Ative allow-external-apps=true em ~/.termux/termux.properties e reinicie o Termux.\n"
+            + "4. Nas configurações do Android, permita ao HaxeStudio executar comandos no Termux.\n"
+            + "5. Abra um projeto salvo em uma pasta compartilhada com o Termux.\n"
+            + "6. Toque em RUN. O HaxeStudio compilará para HTML5 e abrirá a prévia dentro do app.\n\n"
+            + "Importante: não use RUN para gerar APK. Ele será usado para testar a prévia HTML5. BUILD continuará separado.",
+            "Entendi",
+            function() {
+                setStatus("Prévia Android: integração ainda em desenvolvimento");
+                appendOutput("RUN Android: prévia HTML5 ainda não disponível nesta versão.");
+            }
+        );
+        #else
         startLime("run");
+        #end
     }
 
     #if sys
