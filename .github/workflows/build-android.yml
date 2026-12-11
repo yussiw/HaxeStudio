@@ -43,15 +43,26 @@ jobs:
           haxelib run lime build android -release
       - name: Find APK
         id: apk
+        shell: bash
         run: |
-          APK="$(find Export bin -type f -name '*.apk' -print -quit 2>/dev/null)"
-          if [ -z "$APK" ]; then
-            echo "APK não encontrado. Conteúdo de Export/bin:"
-            find Export bin -maxdepth 7 -type f 2>/dev/null | head -200
+          echo "Procurando APK em todo o workspace..."
+          mapfile -t APKS < <(find . -type f -iname '*.apk' -not -path './.git/*' -not -path './.haxelib/*' | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "Nenhum APK foi encontrado. Arquivos gerados nas pastas de saída:"
+            for DIR in Export export bin; do
+              if [ -d "$DIR" ]; then
+                echo "--- $DIR ---"
+                find "$DIR" -maxdepth 10 -type f | head -300
+              fi
+            done
+            echo "Arquivos Android (APK/AAB) em todo o workspace:"
+            find . -type f \( -iname '*.apk' -o -iname '*.aab' \) -not -path './.git/*' -not -path './.haxelib/*'
             exit 1
           fi
+          echo "APKs encontrados:"
+          printf '%s\n' "${APKS[@]}"
           mkdir -p release
-          cp "$APK" "release/HaxeStudio-${{ github.event.inputs.version }}-Android.apk"
+          cp "${APKS[0]}" "release/HaxeStudio-${{ github.event.inputs.version }}-Android.apk"
           echo "file=release/HaxeStudio-${{ github.event.inputs.version }}-Android.apk" >> "$GITHUB_OUTPUT"
       - name: Publish APK Release
         uses: softprops/action-gh-release@v2
