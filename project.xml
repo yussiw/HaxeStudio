@@ -20,6 +20,10 @@
     />
 
     <android target-sdk-version="35" minimum-sdk-version="23" />
+    <config:android permission="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <config:android permission="android.permission.READ_EXTERNAL_STORAGE" />
+    <config:android permission="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <java path="android/src" />
     <architecture name="arm64" if="android" />
 
     <source path="source" />
